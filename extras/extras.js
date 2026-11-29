@@ -1,4 +1,4 @@
-/* extras kit v1：會動的設計作品應用／色彩計劃／心智圖（共用引擎，資料在各專案 extras/project.js） */
+/* extras kit v1.3：會動的設計作品應用／色彩計劃／心智圖（共用引擎，資料在各專案 extras/project.js） */
 (function(){
 'use strict';
 const C = window.XCFG, R = window.XREFS;
@@ -37,7 +37,16 @@ tryBar.innerHTML = `<span id="xtryt"></span><button type="button" id="xtryreset"
 document.body.appendChild(tryBar);
 ov.querySelector('#xovclose').addEventListener('click', close);
 ov.querySelectorAll('#xovtabs [data-x]').forEach(b => b.addEventListener('click', () => open(b.dataset.x)));
-document.addEventListener('keydown', e => { if (ov.hidden) return; e.stopPropagation(); if (e.key === 'Escape') close(); }, true);
+document.addEventListener('keydown', e => { if (ov.hidden) return; e.stopPropagation(); if (e.key === 'Escape') { if (!lb.hidden) lbClose(); else close(); } }, true);
+/* ---------- lightbox（心智圖縮圖放大） ---------- */
+const lb = document.createElement('div');
+lb.id = 'xlb'; lb.hidden = true; lb.setAttribute('role','dialog'); lb.setAttribute('aria-modal','true'); lb.setAttribute('aria-label','照片放大 Enlarged photo');
+lb.innerHTML = `<figure><img id="xlbimg" alt=""><figcaption id="xlbcap"></figcaption></figure><button type="button" id="xlbclose" aria-label="關閉放大 Close">✕ 關閉</button>`;
+document.body.appendChild(lb);
+let lbFocus = null;
+function lbOpen(src, cap){ lbFocus = document.activeElement; const im = lb.querySelector('#xlbimg'); im.src = src; im.alt = cap || ''; lb.querySelector('#xlbcap').textContent = cap || ''; lb.hidden = false; lb.querySelector('#xlbclose').focus({preventScroll:true}); }
+function lbClose(){ lb.hidden = true; lb.querySelector('#xlbimg').removeAttribute('src'); if (lbFocus && lbFocus.focus) lbFocus.focus({preventScroll:true}); }
+lb.addEventListener('click', e => { if (e.target === lb || e.target.closest('#xlbclose')) lbClose(); });
 let lastFocus = null, current = null;
 function open(id){
   const t = TABS.find(x => x.id === id) || TABS[0];
@@ -48,6 +57,7 @@ function open(id){
   ov.querySelector('#xovt').innerHTML = `${esc(C.projectZh)}｜${esc(t.full)}<small>${esc(C.projectEn)} · ${esc(t.fullEn)}</small>`;
   ov.querySelectorAll('#xovtabs [data-x]').forEach(b => { const on = b.dataset.x === t.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const body = ov.querySelector('#xovbody');
+  if (window.__xguide) { try { window.__xguide.destroy(); } catch (e) {} }
   body.innerHTML = `<div class="xwrap">${t.id==='motion'?motionHtml():t.id==='color'?colorHtml():mindHtml()}</div>`;
   body.scrollTop = 0;
   if (t.id==='motion') motionBind(body); else if (t.id==='color') colorBind(body); else mindBind(body);
@@ -55,18 +65,20 @@ function open(id){
   ov.querySelector('#xovclose').focus({preventScroll:true});
 }
 function close(){
+  if (!lb.hidden) lbClose();
+  if (window.__xguide) { try { window.__xguide.destroy(); } catch (e) {} }
   ov.hidden = true; document.body.classList.remove('xov-open'); current = null;
   ov.querySelector('#xovbody').innerHTML = '';
   if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
   if (lastFocus && lastFocus.focus) lastFocus.focus({preventScroll:true});
 }
-window.XEXTRAS = { open, close };
+window.XEXTRAS = { open, close, lbOpen, lbClose };
 
 /* ---------- motion ---------- */
 const FOOT = '<svg viewBox="0 0 20 34" aria-hidden="true"><ellipse cx="10" cy="20" rx="7" ry="11" fill="#F894BB"/><circle cx="4.5" cy="5.5" r="2.4" fill="#ED6578"/><circle cx="9" cy="3.2" r="2.6" fill="#ED6578"/><circle cx="13.8" cy="4.4" r="2.3" fill="#ED6578"/><circle cx="17" cy="8" r="1.9" fill="#ED6578"/></svg>';
 function motionStage(m){
   const W = m.W, H = m.H, pc = (v, d) => (v / d * 100).toFixed(2) + '%';
-  const layers = m.layers.map(l => `<div class="mlayer sway" style="left:${pc(l.x,W)};top:${pc(l.y,H)};width:${pc(l.w,W)};height:${pc(l.h,H)};--a:${l.a||4}deg;--d:${l.d||3.6}s;--dl:${l.dl||0}s;transform-origin:${l.pivotX||50}% 0"><img src="${base}${esc(l.file)}" alt="" decoding="async"></div>`).join('');
+  const layers = m.layers.map(l => `<div class="mlayer ${l.kind==='bob'?'bob':'sway'}" style="left:${pc(l.x,W)};top:${pc(l.y,H)};width:${pc(l.w,W)};height:${pc(l.h,H)};--a:${l.a||4}deg;--d:${l.d||3.6}s;--dl:${l.dl||0}s;--b:${l.b||3}px;--dx:${l.dx||0}px;transform-origin:${l.pivotX||50}% ${l.pivotY==null?(l.kind==='bob'?85:0):l.pivotY}%"><img src="${base}${esc(l.file)}" alt="" decoding="async"></div>`).join('');
   const glows = (m.glows||[]).map(g => `<i class="mglow" style="left:${pc(g.x,W)};top:${pc(g.y,H)};--d:${g.d||2.4}s;--dl:${g.dl||0}s"></i>`).join('');
   const steps = (m.steps||[]).map(s => `<i class="mstep" style="left:${pc(s.x,W)};top:${pc(s.y,H)};--s:${s.s||1};--r:${s.r||0}deg;--dl:${s.dl||0}s">${FOOT}</i>`).join('');
   let petals = '';
@@ -75,9 +87,18 @@ function motionStage(m){
   const grid = `<svg class="mgrid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#EA3C3C" stroke-width=".35"><line x1="0" y1="${g}" x2="100" y2="${g}"/><line x1="${g}" y1="0" x2="${g}" y2="${g}"/><line x1="${g}" y1="${g*0.382}" x2="100" y2="${g*0.382}"/><line x1="${g + (100-g)*0.618}" y1="${g*0.382}" x2="${g + (100-g)*0.618}" y2="${g}"/><line x1="0" y1="${g + (100-g)*0.618}" x2="100" y2="${g + (100-g)*0.618}"/></g></svg>`;
   return `<div class="mstage" id="mstage" role="img" aria-label="${esc(m.alt||'')}"><div class="mimg"><img class="mbg" src="${base}${esc(m.bg)}" alt="" decoding="async">${glows}${layers}${steps}${petals}</div><div class="mband"><p class="mt">${esc(m.titleZh)}</p><p class="ms">${esc(m.sub)}</p><button type="button" class="mcta" id="mcta">${esc(m.cta)} ›</button></div>${grid}</div>`;
 }
+function guideHtml(){
+  const g = C.guide; if (!g) return '';
+  return `<section class="xsec"><h2>${esc(g.title||'會動的設計作品應用：立勛導覽小人')}<small>${esc(g.titleEn||'Motion Design Application · Li-Hsun the 3D guide')}</small></h2>
+  <p>${esc(g.intro||'')}</p>
+  <div id="gguide" class="gguide"><p class="xen" style="text-align:center">3D 導覽載入中… Loading the 3D guide…</p></div>
+  <p class="xen" style="text-align:center">${esc(g.introEn||'')}</p></section>
+  <div class="xcols"><section class="xsec"><h2>小人怎麼設計<small>How the guide is designed</small></h2><ol>${(g.how||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></section>
+  <section class="xsec"><h2>服裝與地標帽子<small>Outfits &amp; landmark hats</small></h2><ul class="ghats">${(g.works||[]).map((w,i)=>`<li><b>${i+1}. ${esc(w.zh)}</b>：${esc((g.outfits[w.region]||{}).zh||'')}${w.hatZh?'＋'+esc(w.hatZh):''}</li>`).join('')}</ul></section></div>`;
+}
 function motionHtml(){
   const m = C.motion;
-  return `<section class="xsec"><h2>會動的設計作品應用<small>Motion Design Application · ${esc(m.subtitleEn||'')}</small></h2>
+  return `${guideHtml()}<section class="xsec"><h2>${C.guide?'次要版本：':''}會動的設計作品應用${C.guide?'（Threads 式局部動態）':''}<small>Motion Design Application · ${esc(m.subtitleEn||'')}</small></h2>
   <p>${esc(m.intro)}</p>
   ${motionStage(m)}
   <div class="xbtnrow" style="justify-content:center"><button type="button" class="xbtn alt" id="mpause" aria-pressed="false">⏸ 暫停 Pause</button><button type="button" class="xbtn alt" id="mgrid" aria-pressed="false">黃金比例格線 Golden grid</button></div>
@@ -91,7 +112,12 @@ function motionHtml(){
   </div>
   <section class="xsec"><h2>SOP 規則<small>Rules for every project</small></h2><ul>${(C.sopMotion||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`;
 }
+function guideBind(root){
+  const el = root.querySelector('#gguide'); if (!el || !C.guide) return;
+  import(new URL(base + 'guide.js?v=' + (C.guide.v || 1), location.href).href).then(m => m.mount(el, C.guide)).catch(err => { el.innerHTML = '<p class="xnote">3D 導覽無法載入（瀏覽器不支援 WebGL）。The 3D guide could not load.</p>'; console.warn(err); });
+}
 function motionBind(root){
+  guideBind(root);
   const st = root.querySelector('#mstage');
   const p = root.querySelector('#mpause'), g = root.querySelector('#mgrid');
   p.addEventListener('click', () => { const on = st.classList.toggle('paused'); p.setAttribute('aria-pressed', on); p.textContent = on ? '▶ 播放 Play' : '⏸ 暫停 Pause'; });
@@ -101,7 +127,7 @@ function motionBind(root){
 
 /* ---------- color ---------- */
 function sw(list){ return `<div class="sw">${list.map(c=>`<div class="c"><i style="background:${esc(c.hex)}"></i><span><b>${esc(c.zh||'')}</b> ${esc(c.en||'')}<br>${esc(c.hex)}${c.role?` · ${esc(c.role)}`:''}</span></div>`).join('')}</div>`; }
-function mock(p){ return `<div class="mock" style="background:${esc(p.bg||'#fff6f3')}"><div><span class="mt1" style="border-color:${esc(p.p1)};color:${esc(p.p2)}">${esc(C.projectZh)}</span><div class="mb" style="margin-top:6px"><i style="background:${esc(p.p2)}">地球 Globe</i><i style="background:${esc(p.p4)}">導覽 Tour</i><i style="background:${esc(p.p3)}">下一站 ▶</i></div></div><div class="pin" style="background:${esc(p.p3)}"></div></div>`; }
+function mock(p){ const L = C.color.mockLabels || ['地球 Globe','導覽 Tour','下一站 ▶']; return `<div class="mock" style="background:${esc(p.bg||'#fff6f3')}"><div><span class="mt1" style="border-color:${esc(p.p1)};color:${esc(p.p2)}">${esc(C.projectZh)}</span><div class="mb" style="margin-top:6px"><i style="background:${esc(p.p2)}">${esc(L[0])}</i><i style="background:${esc(p.p4)}">${esc(L[1])}</i><i style="background:${esc(p.p3)}">${esc(L[2])}</i></div></div><div class="pin" style="background:${esc(p.p3)}"></div></div>`; }
 function colorHtml(){
   const P = C.color;
   const ink = P.ink || '#6b2a3a', bg = P.bg || '#fff6f3';
@@ -121,7 +147,7 @@ function colorHtml(){
   <div class="xnote">文字對比 Contrast：深色字 ${esc(ink)} 在底色 ${esc(bg)} 上為 <b>${contrast(ink,bg).toFixed(1)} : 1</b>（WCAG AA 一般文字需 ≥ 4.5）；白字在 ${esc(P.core[1]?P.core[1].hex:'')} 按鈕上為 ${P.core[1]?contrast('#ffffff',P.core[1].hex).toFixed(1):''} : 1，所以白字只用在粗體大按鈕。</div>
   </section>
   <section class="xsec"><h2>五個成功的國外色彩計劃，分別套用<small>Five overseas color plans, each applied to this project</small></h2>
-  <p style="font-size:13px">色條是依公開照片取樣的示意色（非官方色號）。按「試套用到畫面」會暫時換掉本頁介面的四個主色（3D 場景不變），隨時可以還原。</p>
+  <p style="font-size:13px">色條是依公開照片取樣的示意色（非官方色號）。${esc(C.color.tryNote||'按「試套用到畫面」會暫時換掉本頁介面的四個主色（3D 場景不變），隨時可以還原。')}</p>
   <div class="ccards">${cards}</div></section>
   <section class="xsec"><h2>SOP 規則<small>Rules for every project</small></h2><ul>${(C.sopColor||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`;
 }
@@ -131,15 +157,25 @@ function applyTry(id){
   if (!a || !a.palette) return;
   const s = document.documentElement.style;
   ROOTVARS.forEach((v,i) => s.setProperty(v, a.palette['p'+(i+1)]));
+  if (typeof C.color.onTry === 'function') { try { C.color.onTry(a.palette, id); } catch (e) {} }
   tryBar.querySelector('#xtryt').textContent = '試套用中：' + (r ? r.zh : id);
   tryBar.hidden = false;
 }
-tryBar.querySelector('#xtryreset').addEventListener('click', () => { const s = document.documentElement.style; ROOTVARS.forEach(v => s.removeProperty(v)); tryBar.hidden = true; });
+tryBar.querySelector('#xtryreset').addEventListener('click', () => { const s = document.documentElement.style; ROOTVARS.forEach(v => s.removeProperty(v)); if (typeof C.color.onReset === 'function') { try { C.color.onReset(); } catch (e) {} } tryBar.hidden = true; });
 function colorBind(root){ root.querySelectorAll('[data-try]').forEach(b => b.addEventListener('click', () => { applyTry(b.dataset.try); close(); })); }
 
 /* ---------- mind map ---------- */
+const kt = k => typeof k === 'string' ? k : (k && k.t) || '';
+const hasImgs = M => M.branches.some(b => b.img || b.kids.some(k => k && k.img));
+let thumbN = 0;
+function thumb(x, y, r, o, color, label){
+  const id = 'xmc' + (thumbN++), full = o.full || o.img, cap = o.cap || label;
+  return `<g class="mmimg" tabindex="0" role="button" aria-label="放大照片：${esc(cap)}" data-full="${esc(full)}" data-cap="${esc(cap)}"><clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><circle class="mmring" cx="${x}" cy="${y}" r="${r + 3.5}" fill="#fff" stroke="${color}" stroke-width="3"/><image href="${esc(o.img)}" x="${x - r}" y="${y - r}" width="${r * 2}" height="${r * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/><circle class="mmhit" cx="${x}" cy="${y}" r="${r + 4}" fill="transparent"/></g>`;
+}
 function mindSvg(M){
-  const VW = 1200, VH = 840, cx = 600, cy = 420;
+  const IM = hasImgs(M);
+  const VW = IM ? 1500 : 1200, VH = IM ? 900 : 840, cx = VW / 2, cy = VH / 2, RAD = IM ? 320 : 300;
+  thumbN = 0;
   const n = M.branches.length;
   const right = Math.ceil(n/2), left = n - right;
   const pos = [];
@@ -149,23 +185,27 @@ function mindSvg(M){
   let paths = '', texts = '', kidsPos = [];
   M.branches.forEach((b, i) => {
     const p = pos[i], th = p.ang * Math.PI / 180;
-    const mx = cx + p.side * 300 * Math.cos(th), my = cy + 300 * Math.sin(th);
+    const mx = cx + p.side * RAD * Math.cos(th), my = cy + RAD * Math.sin(th);
     const c1x = cx + p.side * 120, c1y = cy + (my - cy) * 0.15;
     paths += `<path d="M${cx},${cy} Q${c1x},${c1y} ${mx},${my}" stroke="${b.color}" stroke-width="13" fill="none" stroke-linecap="round"/>`;
     const lw = Math.max(110, (b.zh.length * 19) + 24);
     const lx = p.side > 0 ? mx : mx - lw;
+    if (b.img) texts += thumb(lx + lw / 2, my - 58, 30, b, b.color, b.zh);
     texts += `<g><rect x="${lx}" y="${my - 22}" width="${lw}" height="44" rx="22" fill="#fff" stroke="${b.color}" stroke-width="4"/><text x="${lx + lw/2}" y="${my - 1}" text-anchor="middle" font-size="18" font-weight="800" fill="${b.text||'#5b2333'}">${esc(b.zh)}</text><text x="${lx + lw/2}" y="${my + 15}" text-anchor="middle" font-size="10.5" fill="#a0586c">${esc(b.en)}</text></g>`;
-    const k = b.kids.length, gap = 36;
+    const k = b.kids.length, gap = IM ? 60 : 36;
     const sx = p.side > 0 ? lx + lw : lx;
     kidsPos[i] = [];
-    b.kids.forEach((kid, j) => {
+    b.kids.forEach((kid0, j) => {
+      const kid = kt(kid0), ko = typeof kid0 === 'object' && kid0 && kid0.img ? kid0 : null;
       const ky = my + (j - (k - 1) / 2) * gap;
       const kx0 = sx + p.side * 18, kx1 = kx0 + p.side * 40;
-      const tw = Math.min(250, kid.length * 15.5 + 8);
+      const off = ko ? 58 : 0;
+      const tw = Math.min(250, kid.length * 15.5 + 8) + off;
       const kx2 = kx1 + p.side * tw;
       paths += `<path d="M${sx},${my} C${sx + p.side * 18},${my} ${kx0},${ky} ${kx1},${ky} L${kx2},${ky}" stroke="${b.color}" stroke-width="3.2" fill="none" stroke-linecap="round" opacity=".9"/>`;
-      texts += `<text x="${p.side > 0 ? kx1 + 4 : kx1 - 4}" y="${ky - 6}" text-anchor="${p.side > 0 ? 'start' : 'end'}" font-size="15" fill="#5b2333">${esc(kid)}</text>`;
-      kidsPos[i][j] = { x: (kx1 + kx2) / 2, y: ky };
+      if (ko) texts += thumb(kx1 + p.side * 28, ky, 24, ko, b.color, kid);
+      texts += `<text x="${p.side > 0 ? kx1 + 4 + off : kx1 - 4 - off}" y="${ky - 6}" text-anchor="${p.side > 0 ? 'start' : 'end'}" font-size="15" fill="#5b2333">${esc(kid)}</text>`;
+      kidsPos[i][j] = { x: (kx1 + p.side * off + kx2) / 2, y: ky };
     });
   });
   let links = '';
@@ -180,15 +220,20 @@ function mindHtml(){
   return `<section class="xsec"><h2>本專案心智圖<small>Mind Map · ${esc(C.projectEn)}</small></h2><p>${esc(M.intro)}</p>
   <div class="mmtools"><button type="button" data-z="-1" aria-label="縮小 Zoom out">－</button><button type="button" data-z="0">適合 Fit</button><button type="button" data-z="1" aria-label="放大 Zoom in">＋</button></div>
   <div class="mmwrap" id="mmwrap">${mindSvg(M)}</div>
+  ${hasImgs(M)?'<p class="xen">每個節點都配上本專案的照片或畫面截圖，點圓形縮圖可放大（再點 ✕ 或空白處關閉）。Tap a thumbnail to enlarge.</p>':''}
   <p class="xen">虛線＝跨枝關係（借用 Lombardi 網絡圖）。手機可左右拖曳、用 ＋／－ 放大縮小。Dashed lines link related ideas across branches.</p>
-  <h3>文字版 Outline</h3><div class="mmout">${M.branches.map(b=>`<details style="--c:${b.color}"><summary>${esc(b.zh)} <span class="xen">${esc(b.en)}</span></summary>${esc(b.kids.join('、'))}</details>`).join('')}</div></section>
+  <h3>文字版 Outline</h3><div class="mmout">${M.branches.map(b=>`<details style="--c:${b.color}"><summary>${esc(b.zh)} <span class="xen">${esc(b.en)}</span></summary>${esc(b.kids.map(kt).join('、'))}${b.kids.some(x=>x&&x.img)?`<div class="mmthumbs">${b.kids.filter(x=>x&&x.img).map(x=>`<button type="button" class="mmimg" data-full="${esc(x.full||x.img)}" data-cap="${esc(x.cap||x.t)}" aria-label="放大照片：${esc(x.cap||x.t)}"><img src="${esc(x.img)}" alt="" loading="lazy"><span>${esc(x.t)}</span></button>`).join('')}</div>`:''}</details>`).join('')}</div></section>
   <section class="xsec"><h2>全世界五個出色的心智圖範例<small>Five outstanding mind maps from around the world</small></h2><div class="ccards">${refs}</div></section>
   <section class="xsec"><h2>SOP 規則<small>Rules for every project</small></h2><ul>${(C.sopMind||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`;
 }
 function mindBind(root){
   const w = root.querySelector('#mmwrap');
   const narrow = () => w.clientWidth < 700;
-  let z = narrow() ? 820 : 0;
+  const VWn = hasImgs(C.mind) ? 1500 : 1200;
+  let z = narrow() ? (VWn > 1200 ? 1200 : 820) : 0;
+  const hit = e => { const g = e.target.closest && e.target.closest('.mmimg'); if (!g) return; e.preventDefault(); lbOpen(g.getAttribute('data-full'), g.getAttribute('data-cap')); };
+  root.addEventListener('click', hit);
+  root.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('.mmimg')) hit(e); });
   const set = () => { w.style.setProperty('--mmw', z ? z + 'px' : '100%'); };
   set();
   const center = () => { w.scrollLeft = Math.max(0, (w.scrollWidth - w.clientWidth) / 2); w.scrollTop = Math.max(0, (w.scrollHeight - w.clientHeight) / 2); };

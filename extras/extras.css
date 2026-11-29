@@ -55,6 +55,8 @@ body.xov-open #xdock{display:none}
 .mlayer img{width:100%;height:100%;display:block}
 @keyframes xsway{0%{transform:rotate(calc(var(--a,4deg) * -1))}100%{transform:rotate(var(--a,4deg))}}
 .mlayer.sway{animation:xsway var(--d,3.6s) ease-in-out var(--dl,0s) infinite alternate}
+@keyframes xbob{0%{transform:translate(calc(var(--dx,0px) * -1),calc(var(--b,3px) * -1)) rotate(calc(var(--a,2deg) * -1))}100%{transform:translate(var(--dx,0px),var(--b,3px)) rotate(var(--a,2deg))}}
+.mlayer.bob{animation:xbob var(--d,3.6s) ease-in-out var(--dl,0s) infinite alternate}
 @keyframes xtw{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:.95;transform:scale(1.15)}}
 .mglow{position:absolute;width:3.2%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fffbe6 0%,#ffe9a8aa 35%,transparent 70%);animation:xtw var(--d,2.4s) ease-in-out var(--dl,0s) infinite;pointer-events:none}
 @keyframes xstep{0%{opacity:0;transform:translate(-50%,-50%) scale(var(--s,1)) rotate(var(--r,0deg))}8%{opacity:.95}55%{opacity:.85}75%,100%{opacity:0;transform:translate(-50%,-50%) scale(var(--s,1)) rotate(var(--r,0deg))}}
@@ -70,7 +72,7 @@ body.xov-open #xdock{display:none}
 .mgrid{position:absolute;inset:0;pointer-events:none;display:none}
 .mstage.showgrid .mgrid{display:block}
 .mstage.paused *{animation-play-state:paused!important}
-@media (prefers-reduced-motion:reduce){.mlayer.sway,.mglow,.mstep,.mpetal{animation-duration:0s!important;animation-iteration-count:1!important}}
+@media (prefers-reduced-motion:reduce){.mlayer.sway,.mlayer.bob,.mglow,.mstep,.mpetal{animation-duration:0s!important;animation-iteration-count:1!important}}
 .xcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media (max-width:760px){.xcols{grid-template-columns:minmax(0,1fr)}}
 /* color plan */
@@ -111,3 +113,37 @@ body.xov-open #xdock{display:none}
   #xovtabs button{flex:1;padding:2px 4px;font-size:12px;min-width:0}
   #xovclose{padding:2px 10px;font-size:13px}
 }
+
+/* v1.2 心智圖縮圖＋放大 */
+.mmimg{cursor:zoom-in;outline:none}
+.mmwrap .mmimg:hover .mmring,.mmwrap .mmimg:focus-visible .mmring{stroke-width:6}
+.mmthumbs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.mmthumbs .mmimg{font:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;width:76px;min-height:44px;padding:0;border:0;background:none;color:var(--xink);font-size:11.5px;line-height:1.25;text-align:center}
+.mmthumbs .mmimg img{width:64px;height:64px;object-fit:cover;border-radius:50%;border:3px solid var(--c,#F894BB);display:block}
+#xlb{position:fixed;inset:0;z-index:90;background:#2a1720e6;display:flex;align-items:center;justify-content:center;padding:calc(58px + var(--xsat)) calc(12px + var(--xsar)) calc(16px + var(--xsab)) calc(12px + var(--xsal));box-sizing:border-box}
+#xlb[hidden]{display:none}
+#xlb figure{margin:0;max-width:100%;max-height:100%;display:flex;flex-direction:column;align-items:center;gap:8px}
+#xlb img{max-width:min(1100px,100%);max-height:calc(100vh - 130px);max-height:calc(100dvh - 130px);object-fit:contain;border-radius:14px;border:4px solid #fff;background:#fff;box-shadow:0 10px 30px #0006}
+#xlb figcaption{color:#fff;font-weight:800;font-size:14px;text-align:center;max-width:90vw}
+#xlbclose{position:fixed;top:calc(10px + var(--xsat));right:calc(10px + var(--xsar));min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:3px solid #fff;background:linear-gradient(180deg,var(--x1),var(--x2));color:#fff;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+
+/* v1.3 展示走廊導覽小人 */
+.gguide{width:min(100%,820px);margin:6px auto 0}
+.gstage{position:relative;width:100%;aspect-ratio:16/10;border-radius:18px;overflow:hidden;background:#FFF6F3;box-shadow:0 8px 24px #5b233333;border:3px solid #fff}
+@media (max-width:760px){.gstage{aspect-ratio:1/1}}
+.gstage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ghud{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}
+.ghud>*{background:#fffffff0;border:2px solid var(--x1);border-radius:999px;padding:2px 10px;font-size:12.5px;color:var(--xink);font-weight:800}
+.ghud .gnum{background:var(--x2);color:#fff;border-color:#fff}
+.ghud small{font-weight:600;color:#a0586c}
+.gzoom{position:absolute;inset:0;background:#2a1720b3;display:flex;align-items:center;justify-content:center;padding:44px 12px 12px;box-sizing:border-box;opacity:0;transition:opacity .35s;cursor:pointer}
+.gzoom.on{opacity:1}
+.gzoom[hidden]{display:none}
+.gzoom figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:100%;max-height:100%;transform:scale(.35) translateY(-30%);transition:transform .38s cubic-bezier(.2,.9,.3,1.2)}
+.gzoom.on figure{transform:none}
+.gzoom img{max-width:100%;max-height:calc(100% - 30px);min-height:0;object-fit:contain;border:4px solid #fff;border-radius:12px;background:#fff;box-shadow:0 8px 22px #0006}
+.gzoom figure{height:100%}
+.gzoom figcaption{color:#fff;font-weight:800;font-size:13px;text-align:center}
+.gstage.paused::after{content:"暫停中 Paused";position:absolute;right:10px;bottom:10px;background:#fff;border:2px solid var(--x2);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;color:var(--x2)}
+.ghats{columns:2;font-size:13px}
+@media (max-width:760px){.ghats{columns:1}}
