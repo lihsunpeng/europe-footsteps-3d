@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {buildAthens} from './athens.js?v=3.11.1';
-import {buildSyntagma,synRoute} from './syntagma.js?v=3.11.1';
-import {buildScene} from './scene.js?v=3.11.1';
-const V='3.11.1';const PAGEV='3';// V=資源快取版本；PAGEV=對外網址版本
+import {buildAthens} from './athens.js?v=3.11.2';
+import {buildSyntagma,synRoute} from './syntagma.js?v=3.11.2';
+import {buildScene} from './scene.js?v=3.11.2';
+const V='3.11.2';const PAGEV='3';// V=資源快取版本；PAGEV=對外網址版本
 const $=s=>document.querySelector(s);
 const isPhone=()=>innerWidth<=760;
 const [GEO,DATA,SYND,RTS]=await Promise.all([fetch('data/geo.json?v='+V).then(r=>r.json()),fetch('data/stations.json?v='+V).then(r=>r.json()),fetch('data/syntagma.json?v='+V).then(r=>r.json()).catch(()=>null),fetch('data/routes.json?v='+V).then(r=>r.json()).catch(()=>({}))]);
@@ -412,3 +412,5 @@ if(qs.get("debug"))window.__st={camera,controls,path,PL,ST,street,THREE,SC,SCU};
 window.__ready=true;
 if(qs.get('s')){const s=ST.find(x=>x.n==qs.get('s'));if(s){viewName='europe';setNav();setTimeout(()=>select(s,{done:s.v3&&qs.get('walk')!=='0'?()=>setTimeout(()=>enterStreet(s),500):null}),200);}}
 else setTimeout(()=>{if(!fly&&!cur){viewName='europe';setNav();flyTo(viewEurope(),2600);}},1300);
+// 肅穆站（如 24 站奧斯威辛）：街景整體降飽和、不放任何音效
+setInterval(()=>{const on=mode==='street'&&cur&&cur.solemn;renderer.domElement.style.filter=on?'saturate(.4) brightness(.93)':'';},400);

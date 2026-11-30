@@ -153,18 +153,18 @@ function landmark(L,ctx){const {canvasTex,rr,FONT}=ctx;const g=new THREE.Group()
   if(L.zh){const s=sprite(canvasTex,rr,FONT,L.zh,L.en,true);s.position.set(0,h+1.4,0);g.add(s);}
   return g;}
 // ---------- 主程式 ----------
-const PALS={def:[0xfbe9e4,0xf9dcd2,0xf6e6d4,0xf3d6dc,0xfff3ea,0xf2e2d9],corfu:[0xf3d9a8,0xefc89a,0xf6e2b8,0xe9b69a,0xf4d2c0,0xf7e7c9],trulli:[0xfbf8f3,0xf6f1ea,0xfffcf7],ist:[0xf2e4d6,0xe9d6c6,0xf5ebe0,0xdcc4b6,0xf3dcd4],mete:[0xe9dcc6,0xdccbb0,0xf0e4d0,0xd8c4a8],tor:[0xd98b6e,0xcf7d63,0xe5a084,0xc8735d,0xe9b29a],waw:[0xf3d9a4,0xeeb48e,0xd9e3b8,0xf5c2b8,0xf8ecd0,0xc9dbe6,0xf7cfa6,0xe8a598]};
+const PALS={def:[0xfbe9e4,0xf9dcd2,0xf6e6d4,0xf3d6dc,0xfff3ea,0xf2e2d9],memorial:[0xcfcac4,0xc4bfba,0xd6d1cb,0xbdb8b2,0xc9c3bc],corfu:[0xf3d9a8,0xefc89a,0xf6e2b8,0xe9b69a,0xf4d2c0,0xf7e7c9],trulli:[0xfbf8f3,0xf6f1ea,0xfffcf7],ist:[0xf2e4d6,0xe9d6c6,0xf5ebe0,0xdcc4b6,0xf3dcd4],mete:[0xe9dcc6,0xdccbb0,0xf0e4d0,0xd8c4a8],tor:[0xd98b6e,0xcf7d63,0xe5a084,0xc8735d,0xe9b29a],waw:[0xf3d9a4,0xeeb48e,0xd9e3b8,0xf5c2b8,0xf8ecd0,0xc9dbe6,0xf7cfa6,0xe8a598]};
 export function buildScene(ctx){const {D,R,off,path,PL,grp,canvasTex,rr,FONT,arc}=ctx;const g=new THREE.Group();g.position.set(off[0],0,off[1]);grp.add(g);
   const S=D.S,tile=[3.6/S,3.4/S],pal=PALS[D.palette]||PALS.def,v=D.view;
   // 地面
   {const gg=new THREE.PlaneGeometry(v[2]-v[0]+40,v[3]-v[1]+20);gg.rotateX(-Math.PI/2);const m=new THREE.Mesh(gg,M(new THREE.Color(D.ground||'#f6e2da').getHex(),{roughness:1}));m.position.set((v[0]+v[2])/2,D.plat?-14:0.0,(v[1]+v[3])/2);m.receiveShadow=true;g.add(m);
     if(D.plat){const eg=new THREE.ExtrudeGeometry(shp(D.plat),{depth:14,bevelEnabled:false});eg.rotateX(-Math.PI/2);eg.translate(0,-14,0);const pm=new THREE.Mesh(eg,M(0xb3a493,{roughness:1,flatShading:true}));pm.receiveShadow=true;g.add(pm);m.material.color.setHex(0xa9c99a);}}
   // 面：綠地、水、海、碼頭、廣場（廣場近動線處鋪近方形不規則石板）
-  const AC={green:0xbfe5b0,water:0xa9d8ef,sea:0x8cc6ea,pier:0xeee4dc,sq:0xe9d5cc};const AY={sea:0.004,water:0.008,green:0.01,pier:0.012,sq:0.014};
+  const AC={green:0xbfe5b0,water:0xa9d8ef,sea:0x8cc6ea,pier:0xeee4dc,sq:0xe9d5cc};if(D.palette==='memorial'){AC.green=0xb2b9a6;AC.water=0xaab4ba;AC.sq=0xd0cbc5;}const AY={sea:0.004,water:0.008,green:0.01,pier:0.012,sq:0.014};
   {const by={};for(const a of D.areas){(by[a.k]=by[a.k]||[]).push(colorize(flatG(a.p,AY[a.k]),new THREE.Color(AC[a.k])));}
     for(const k in by){const m=new THREE.Mesh(mergeGeometries(by[k]),new THREE.MeshStandardMaterial({vertexColors:true,roughness:k==='sea'||k==='water'?.2:1,metalness:k==='sea'?.05:0}));m.receiveShadow=true;g.add(m);}}
   // 街道
-  {const pos=[],cl=[],cA=new THREE.Color(0xdfc6cf),cP=new THREE.Color(0xf4e3dc);
+  {const pos=[],cl=[],cA=new THREE.Color(D.palette==='memorial'?0xb9b4ae:0xdfc6cf),cP=new THREE.Color(D.palette==='memorial'?0xcfcac5:0xf4e3dc);
     for(const r of D.roads){const P=r.p,w=r.w/2,c=r.ped?cP:cA,y=r.ped?0.02:0.017;
       for(let i=0;i<P.length-1;i++){const [x0,z0]=P[i],[x1,z1]=P[i+1];const L=Math.hypot(x1-x0,z1-z0);if(L<1e-3)continue;const nx=-(z1-z0)/L*w,nz=(x1-x0)/L*w;
         const q=[[x0+nx,y,z0+nz],[x1+nx,y,z1+nz],[x1-nx,y,z1-nz],[x0-nx,y,z0-nz]];for(const k of [0,2,1,0,3,2]){pos.push(...q[k]);cl.push(c.r,c.g,c.b);}}}
@@ -172,7 +172,7 @@ export function buildScene(ctx){const {D,R,off,path,PL,grp,canvasTex,rr,FONT,arc
     const m=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}));m.receiveShadow=true;g.add(m);}
   // 廣場石板（只鋪靠近動線的部分，近方形不規則）
   const rt=R.route;const nearR=(x,z,r)=>{for(const p of rt){if((p[0]-x)**2+(p[1]-z)**2<r*r)return true;}return false;};
-  {const pos=[],col=[],c=new THREE.Color();const PAL=[0xf3e6dc,0xeadbd0,0xf6ebe3,0xe4d2c6,0xf0dcd4,0xf4d6d6,0xe9d3c8,0xf7efe8];let cnt=0;
+  {const pos=[],col=[],c=new THREE.Color();const PAL=D.palette==='memorial'?[0xcfcac5,0xc4bfb9,0xd8d3cd,0xbab5af,0xc9c4be]:[0xf3e6dc,0xeadbd0,0xf6ebe3,0xe4d2c6,0xf0dcd4,0xf4d6d6,0xe9d3c8,0xf7efe8];let cnt=0;
     for(const a of D.areas){if(a.k!=='sq')continue;const P=a.p;let bi=0,bl=0;for(let i=0;i<P.length;i++){const q=P[(i+1)%P.length];const l=Math.hypot(q[0]-P[i][0],q[1]-P[i][1]);if(l>bl){bl=l;bi=i;}}
       const q=P[(bi+1)%P.length];const ax=[(q[0]-P[bi][0])/bl,(q[1]-P[bi][1])/bl],pr=[-ax[1],ax[0]];let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
       for(const [x,z] of P){const u=x*ax[0]+z*ax[1],w=x*pr[0]+z*pr[1];u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,w);v1=Math.max(v1,w);}
