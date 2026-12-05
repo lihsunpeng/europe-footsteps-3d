@@ -23,7 +23,7 @@ function walls(P,y0,h,tile=[1.2,1.15],col=null,out=0){const pos=[],uv=[],cl=[];l
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));g.computeVertexNormals();return g;}
 function roof(P,y,col){const g=new THREE.ShapeGeometry(shp(P));g.rotateX(-Math.PI/2);g.translate(0,y,0);const n=g.attributes.position.count,cl=[];for(let i=0;i<n;i++)cl.push(col.r,col.g,col.b);g.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));g.deleteAttribute('uv');return g;}
 function winTex(canvasTex,kind){return canvasTex(128,128,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);
-  if(kind==='arc'){g.fillStyle='#e9c9c4';g.beginPath();g.moveTo(22,128);g.lineTo(22,58);g.arc(64,58,42,Math.PI,0);g.lineTo(106,128);g.fill();g.fillStyle='#f6dcd6';g.fillRect(0,0,w,10);return;}
+  if(kind==='arc'){g.fillStyle='#E9D5C4';g.beginPath();g.moveTo(22,128);g.lineTo(22,58);g.arc(64,58,42,Math.PI,0);g.lineTo(106,128);g.fill();g.fillStyle='#F6EAD6';g.fillRect(0,0,w,10);return;}
   g.fillStyle=kind==='parl'?'#d9a98f':'#e7cfd0';g.fillRect(40,24,48,kind==='parl'?78:70);g.fillStyle='#fff7f2';g.fillRect(62,24,4,kind==='parl'?78:70);
   g.strokeStyle=kind==='gb'?'#c98f8a':'#efd9d6';g.lineWidth=5;g.beginPath();g.moveTo(32,100);g.lineTo(96,100);g.stroke();
   if(kind==='gb'){g.fillStyle='#c98f8a';for(let x=34;x<96;x+=8)g.fillRect(x,90,2,10);}
@@ -114,8 +114,8 @@ export function buildSyntagma({D,path,PL,grp,canvasTex,rr,FONT,photos}){
           if(i<S.length-1){const beam=new THREE.Mesh(new THREE.BoxGeometry(0.56,0.3,len),beamM);beam.position.copy(mid).setY(A.y+HT+0.16+0.15);beam.rotation.y=ang;beam.castShadow=true;grp.add(beam);
             const fr2=new THREE.Mesh(new THREE.BoxGeometry(0.64,0.1,len),[marble,marble,pCoral,marble,marble,marble]);fr2.position.copy(mid).setY(A.y+HT+0.16+0.35);fr2.rotation.y=ang;grp.add(fr2);}
           const st=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.16,i<S.length-1?len:1.1),stylM);st.position.copy(mid).setY(A.y+0.08);st.rotation.y=ang;st.receiveShadow=true;grp.add(st);}
-        const s0=S[0];const tex=canvasTex(640,180,(g,w,h)=>{rr(g,6,6,w-12,h-12,50);g.fillStyle='#fff';g.fill();g.lineWidth=10;g.strokeStyle='#ED6578';g.stroke();
-          g.textAlign='center';g.fillStyle='#6b2a3a';g.font=`900 64px ${FONT}`;g.fillText(zh,w/2,92);g.font=`800 40px ${FONT}`;g.fillStyle='#c2456e';g.fillText(en,w/2,146);});
+        const s0=S[0];const tex=canvasTex(640,180,(g,w,h)=>{rr(g,6,6,w-12,h-12,50);g.fillStyle='#fff';g.fill();g.lineWidth=10;g.strokeStyle='#E8A04A';g.stroke();
+          g.textAlign='center';g.fillStyle='#1F3A1B';g.font=`900 64px ${FONT}`;g.fillText(zh,w/2,92);g.font=`800 40px ${FONT}`;g.fillStyle='#2F7D3A';g.fillText(en,w/2,146);});
         const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.6,0.45),new THREE.MeshBasicMaterial({map:tex,transparent:true}));sign.position.copy(s0.q).setY(s0.q.y+HT+0.95);sign.lookAt(s0.q.clone().addScaledVector(s0.t,-6).setY(s0.q.y+HT+0.95));grp.add(sign);}});}
   {const keep=D.trees.map((t,i)=>[t[0],t[1],D.treesE[i]]).filter(([x,z])=>!nearPath(x,z,2.6)&&!colSpots.some(([a,b])=>Math.hypot(a-x,b-z)<1.4)&&Math.hypot(x-fc[0],z-fc[1])>fr+0.8&&!D.buildings.some(b=>inPoly(x,z,b.p))&&!inPoly(x,z,D.parl)&&!inPoly(x,z,D.gb));
     // 國家花園：補種（OSM 未逐棵標樹）
@@ -166,7 +166,7 @@ export function buildSyntagma({D,path,PL,grp,canvasTex,rr,FONT,photos}){
       c.fillText('ΑΝΔΡΩΝ ΕΠΙΦΑΝΩΝ',1370,120);c.fillText('ΠΑΣΑ ΓΗ ΤΑΦΟΣ',1370,170);});
     const rp=new THREE.Mesh(new THREE.PlaneGeometry(L*0.9,1.5*0.9*0+1.45),new THREE.MeshStandardMaterial({map:rel,roughness:.9}));rp.position.set(0,0.82,0.011);g.add(rp);
     const cen=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.18,0.5),M(0xe8d8c4));cen.position.set(0,0.09,0.35);g.add(cen);
-    const navy=M(0x2b3a67),white=M(0xffffff),red=M(0xEA3C3C),skin=M(0xffdcc8),blk=M(0x2a1a20);
+    const navy=M(0x2b3a67),white=M(0xffffff),red=M(0xC8553D),skin=M(0xffdcc8),blk=M(0x2a1a20);
     for(const sx of [-1,1]){const box=new THREE.Group();box.position.set(sx*2.2,0,0.7);g.add(box);
       const b=new THREE.Mesh(new THREE.BoxGeometry(0.62,1.05,0.55),M(0xf4f1ee));b.position.y=0.53;box.add(b);
       const rf=new THREE.Mesh(new THREE.ConeGeometry(0.5,0.32,4),M(0x6f9fd8));rf.rotation.y=Math.PI/4;rf.position.y=1.2;box.add(rf);
@@ -183,22 +183,22 @@ export function buildSyntagma({D,path,PL,grp,canvasTex,rr,FONT,photos}){
   // ---- 地鐵入口（OSM 位置）
   for(const [x,z] of D.metro){if(nearPath(x,z,1.6))continue;const y=Math.max(0,synElev(D,z));const k=new THREE.Group();k.position.set(x,y,z);grp.add(k);
     const r=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.35,2.0),M(0xffffff));r.position.y=0.18;k.add(r);
-    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:canvasTex(128,128,(c,W,H)=>{c.fillStyle='#ED6578';c.beginPath();c.arc(64,64,58,0,7);c.fill();c.fillStyle='#fff';c.font=`900 80px ${FONT}`;c.textAlign='center';c.fillText('M',64,92);})}));s.position.y=1.1;s.scale.set(0.6,0.6,1);k.add(s);}
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:canvasTex(128,128,(c,W,H)=>{c.fillStyle='#E8A04A';c.beginPath();c.arc(64,64,58,0,7);c.fill();c.fillStyle='#fff';c.font=`900 80px ${FONT}`;c.textAlign='center';c.fillText('M',64,92);})}));s.position.y=1.1;s.scale.set(0.6,0.6,1);k.add(s);}
   // ---- 路燈（沿動線）
   {const N=Math.floor((aSq1-aSq0)/5.5);for(let i=0;i<=N;i++){const {p,t}=at(aSq0+i*5.5+2);const side=V3(-t.z,0,t.x);for(const sd of [-1,1]){const q=p.clone().addScaledVector(side,sd*5.4);const y=Math.max(0,yS(q.z));
     const po=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.06,1.9,6),M(0x6b4a5a));po.position.set(q.x,y+0.95,q.z);grp.add(po);const gl=new THREE.Mesh(new THREE.SphereGeometry(0.14,10,8),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff0d8,emissiveIntensity:.6}));gl.position.set(q.x,y+1.95,q.z);grp.add(gl);}}}
   // ---- 地名牌（Sprite）
-  const sprite=(t,e,big)=>{const tex=canvasTex(720,200,(g,w,h)=>{rr(g,8,8,w-16,h-16,60);g.fillStyle='rgba(255,255,255,.93)';g.fill();g.lineWidth=10;g.strokeStyle='#F894BB';g.stroke();
-      g.textAlign='center';g.fillStyle='#6b2a3a';g.font=`900 ${big?70:60}px ${FONT}`;g.fillText(t,w/2,96,w-40);g.font=`800 40px ${FONT}`;g.fillStyle='#c2456e';g.fillText(e,w/2,156,w-40);});
+  const sprite=(t,e,big)=>{const tex=canvasTex(720,200,(g,w,h)=>{rr(g,8,8,w-16,h-16,60);g.fillStyle='rgba(255,255,255,.93)';g.fill();g.lineWidth=10;g.strokeStyle='#7DB8E8';g.stroke();
+      g.textAlign='center';g.fillStyle='#1F3A1B';g.font=`900 ${big?70:60}px ${FONT}`;g.fillText(t,w/2,96,w-40);g.font=`800 40px ${FONT}`;g.fillStyle='#2F7D3A';g.fillText(e,w/2,156,w-40);});
     const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:true}));s.scale.set(big?5.4:4.3,big?1.5:1.2,1);return s;};
   for(const l of D.labels){const s=sprite(l.t,l.e,true);s.position.set(l.p[0],l.y+1.2,l.p[1]);grp.add(s);}
   for(const l of D.streets){const [zh,...rest]=l.t.split(' ');const s=l.zh?sprite(l.zh,l.en,false):sprite(rest.join(' '),zh,false);const y=Math.max(0,synElev(D,l.p[1]));s.position.set(l.p[0],y+4.6,l.p[1]);s.scale.multiplyScalar(0.62);grp.add(s);}
   // ---- 指路牌（說明照片為何擺在這裡）
   const post=(a,sd,lines)=>{const {p,t}=at(a);const side=V3(-t.z,0,t.x);const q=p.clone().addScaledVector(side,sd*2.0);
-    const H=70+lines.length*62;const tex=canvasTex(1000,H,(g,w,h)=>{rr(g,8,8,w-16,h-16,50);g.fillStyle='#fff';g.fill();g.lineWidth=12;g.strokeStyle='#ED6578';g.stroke();g.textAlign='left';
-      lines.forEach((s,i)=>{g.fillStyle=i===0?'#6b2a3a':i===1?'#c2456e':'#a0586c';g.font=`${i===0?900:i===1?800:700} ${i===0?52:i===1?40:34}px ${FONT}`;g.fillText(s,40,74+i*62,w-80);});});
+    const H=70+lines.length*62;const tex=canvasTex(1000,H,(g,w,h)=>{rr(g,8,8,w-16,h-16,50);g.fillStyle='#fff';g.fill();g.lineWidth=12;g.strokeStyle='#E8A04A';g.stroke();g.textAlign='left';
+      lines.forEach((s,i)=>{g.fillStyle=i===0?'#1F3A1B':i===1?'#2F7D3A':'#3F7F5A';g.font=`${i===0?900:i===1?800:700} ${i===0?52:i===1?40:34}px ${FONT}`;g.fillText(s,40,74+i*62,w-80);});});
     const pl=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6*H/1000),new THREE.MeshBasicMaterial({map:tex,transparent:true}));pl.position.copy(q).setY(q.y+1.75);pl.lookAt(q.clone().addScaledVector(t,-6).setY(q.y+1.75));grp.add(pl);
-    const po=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.4,6),M(0x8a4a5a));po.position.copy(q).setY(q.y+0.7);grp.add(po);};
+    const po=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.4,6),M(0x8a5e36));po.position.copy(q).setY(q.y+0.7);grp.add(po);};
   post(aE0-1.2,1,['Ermou 步行街（往西 → 蒙納斯提拉奇）','Ermou pedestrian street (west → Monastiraki)','照片依拍攝地點由西向東排：蒙納斯提拉奇、普西里、普拉卡 → Ermou 東段','Photos run west → east by place: Monastiraki, Psyrri, Plaka → east Ermou']);
   post(aSq0-0.6,-1,['憲法廣場','Syntagma Square','比雷埃夫斯的照片：從這裡搭地鐵 M3 直達比雷埃夫斯（約 9 km）','Piraeus photos: metro line M3 runs from here to Piraeus (~9 km)']);
   const aT=arcOf(...D.tombStop);post(aT-3.2,-1,['無名戰士紀念碑・總統衛隊','Tomb of the Unknown Soldier · Presidential Guard','國會（舊王宮）前，衛兵每小時交接','In front of Parliament (the old palace); the guard changes every hour']);

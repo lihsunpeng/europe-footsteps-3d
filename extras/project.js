@@ -44,7 +44,7 @@ window.XCFG = {
       '分層：用色彩遮罩把 6 顆紅色愛心各自切成一層，原位置用 LaMa 補圖補成乾淨的街景，愛心才能擺動又不留下殘影。',
       '動作：愛心以「吊掛點」為軸各自擺 3.5–6 度、3–4.4 秒，彼此錯開；足跡沿石板路由近到遠一步步出現、越遠越小；路燈與燈泡閃爍；粉色花瓣飄落。',
       '不動的部分：街道、房子、天空，以及下方文字帶（標題、站數、行動按鈕），符合「主體不動、局部會動」。',
-      '色彩用本專案定版本週色票（足跡 #8FC878／#2F7D3A、花瓣 #8FC878／#F6925A）；按鈕「走進石板路」會直接帶你進入石板路模式。'
+      '色彩用本專案定版本週色票（足跡 #8FC878／#2F7D3A、花瓣 #8FC878／#E0A85C）；按鈕「走進石板路」會直接帶你進入石板路模式。'
     ],
     uses: [
       '錄成 10 秒循環影片，當 Threads／IG 貼文或限動的開場。',
@@ -53,14 +53,14 @@ window.XCFG = {
     ]
   },
   guide: {
-    v: 1, three: 'assets/three/build/three.module.js',
+    v: 2, three: 'assets/three/build/three.module.js',
     title: '會動的設計作品應用：立勛導覽小人', titleEn: 'Motion Design Application · Li-Hsun the 3D guide',
     alt: '3D Q 版立勛小人在展示走廊裡走到每一站的照片前，停下、把照片放大，再走向下一站',
-    intro: '依台北島 v44 定版的日系 Q 版粉暖風格，做一個 3D 立勛小人（灰白捲髮、無框圓眼鏡、笑咪咪、中等身材）。他在粉色展示走廊裡帶大家看 25 站：走到一件作品前停 1 秒 → 照片打開放大 3 秒 → 關上，再走向下一站，一直循環。服裝依當站國家換成當地傳統服飾的可愛版，帽子則呼應當站地標造型（例如阿爾貝羅貝洛戴蘑菇屋帽）。',
+    intro: '依台北島 v44 定版的日系 Q 版自然色風格，做一個 3D 立勛小人（灰白捲髮、無框圓眼鏡、笑咪咪、中等身材）。他在淺綠展示走廊裡帶大家看 25 站：走到一件作品前停 1 秒 → 照片打開放大 3 秒 → 關上，再走向下一站，一直循環。服裝依當站國家換成當地傳統服飾的可愛版，帽子則呼應當站地標造型（例如阿爾貝羅貝洛戴蘑菇屋帽）。',
     introEn: 'A chibi 3D Li-Hsun walks the gallery: stop 1 s → photo opens 3 s → closes → next. Outfit follows the country, the hat echoes each station\'s landmark.',
     how: [
       '像本人：依立勛的大頭照做出灰白相間的捲髮、無框圓眼鏡、彎彎笑眼與笑口；體型用「中等身材」比例（頭大身小約 1 : 1.3 的 Q 版）。',
-      '風格：沿用台北島 v44 定版日系 Q 版本週色票（#8FC878、#2F7D3A、#1B5E2E、#F6925A），卡通三階光影（toon shading），圓潤無尖角。',
+      '風格：沿用台北島 v44 定版日系 Q 版本週色票（#8FC878、#2F7D3A、#1B5E2E、#E0A85C），卡通三階光影（toon shading），圓潤無尖角。',
       '服裝依國家：希臘＝白襯衫＋愛琴海藍背心＋金色腰帶；土耳其＝白襯衫＋深紅金邊背心（yelek）＋條紋腰帶；義大利＝米白襯衫＋橄欖綠背心＋紅領巾；波蘭＝白襯衫＋紅背心＋彩色花點（羅維奇民俗花色）。只取顏色與輪廓做可愛版，不誇張、不搞笑、不刻板化。',
       '帽子呼應地標：每站換一頂當地地標造型的小帽子，換帽時「啵」一下彈出來；宗教建築只取外形輪廓，不放宗教符號。',
       '節奏：走路約 2 秒 → 停 1 秒（舉手指向作品）→ 放大 3 秒 → 關上 0.4 秒；可暫停／繼續、上一件／下一件；系統設定「減少動態」時預設暫停。'
@@ -325,17 +325,17 @@ window.XCFG = {
     ]
   },
   color: {
-    ink: '#6b2a3a', bg: '#fff6f3',
-    intro: '本專案的色彩計劃 = 平台定版的日系 Q 版本週色票（介面）＋ 依朗克洛「色彩地理學」從本站照片取樣的四國地方色（只用在國家標籤、路線與照片框）。介面一律粉暖，地方色只占一成，讓 25 站看起來是同一個作品。',
+    ink: '#1F3A1B', bg: '#EEF7E3',
+    intro: '本專案的色彩計劃 = 平台定版的日系 Q 版本週色票（介面）＋ 依朗克洛「色彩地理學」從本站照片取樣的四國地方色（只用在國家標籤、路線與照片框）。介面用淺綠自然色票，地方色只占一成，讓 25 站看起來是同一個作品。',
     core: [
       { hex: '#8FC878', zh: '草綠', en: 'Fresh Green', role: '主色：框線、標籤' },
       { hex: '#2F7D3A', zh: '深草綠', en: 'Deep Green', role: '主色：按鈕、標題' },
       { hex: '#1B5E2E', zh: '森林綠', en: 'Forest Green', role: '強調：站名、目前位置' },
-      { hex: '#F6925A', zh: '杏橘', en: 'Apricot', role: '點綴：導覽、日期' },
-      { hex: '#FFF6F3', zh: '奶油白', en: 'Cream', role: '底色' },
-      { hex: '#6B2A3A', zh: '可可棕', en: 'Cocoa', role: '文字' }
+      { hex: '#E0A85C', zh: '杏橘', en: 'Apricot', role: '點綴：導覽、日期' },
+      { hex: '#EEF7E3', zh: '奶油白', en: 'Cream', role: '底色' },
+      { hex: '#1F3A1B', zh: '可可棕', en: 'Cocoa', role: '文字' }
     ],
-    ratio: [ { hex: '#FFF6F3', label: '底色 Base', pct: 60 }, { hex: '#8FC878', label: '主色 Greens', pct: 30 }, { hex: '#F6925A', label: '點綴 Accent', pct: 10 } ],
+    ratio: [ { hex: '#EEF7E3', label: '底色 Base', pct: 60 }, { hex: '#8FC878', label: '主色 Greens', pct: 30 }, { hex: '#E0A85C', label: '點綴 Accent', pct: 10 } ],
     ratioNote: '60-30-10 rule: 60% cream base, 30% pinks for frames and buttons, 10% red/apricot/local accents.',
     accentTitle: '四國地方色（從本站照片 K-means 取樣）Local accents sampled from our photos',
     accentNote: '方法：每國取各站照片縮圖，用 K-means 分成 10 群，挑出最能代表當地的 4 色（牆、石、屋頂、天空或海）。',
@@ -364,7 +364,7 @@ window.XCFG = {
         { t: '波蘭 13 站', img: 'photos/13/2026-06-15_11-18-46_t.webp', full: 'photos/13/2026-06-15_11-18-46.webp', cap: '波蘭・華沙（第 13 站）' },
         { t: '共 25 站', img: 'extras/mm/europe_t.webp', full: 'extras/mm/europe.webp', cap: '歐洲地圖：25 站路線' }
       ] },
-      { cap: '互動：3D 地球開場', zh: '互動', en: 'Interaction', color: '#F6925A', img: 'extras/mm/globe_t.webp', full: 'extras/mm/globe.webp', kids: [
+      { cap: '互動：3D 地球開場', zh: '互動', en: 'Interaction', color: '#E0A85C', img: 'extras/mm/globe_t.webp', full: 'extras/mm/globe.webp', kids: [
         { t: '3D 地球開場', img: 'extras/mm/globe_t.webp', full: 'extras/mm/globe.webp' },
         { t: '歐洲地圖飛行', img: 'extras/mm/fly_t.webp', full: 'extras/mm/fly.webp' },
         { t: '石板路漫遊', img: 'extras/mm/street_t.webp', full: 'extras/mm/street.webp' },
@@ -409,7 +409,7 @@ window.XCFG = {
     }
   },
   sopMotion: [
-    '（v1.3 新規）主要的會動應用改為「立勛導覽小人」：依台北島 v44 日系 Q 版粉暖風格做 3D 立勛小人（參考本人大頭照：灰白捲髮、圓眼鏡、笑臉；體型用中性說法如「中等身材」），在展示走廊依序帶看每件作品：走到作品前停 1 秒 → 作品照片放大 3 秒 → 關上走向下一件，循環；要有暫停／繼續、上一件／下一件。',
+    '（v1.3 新規）主要的會動應用改為「立勛導覽小人」：依台北島 v44 日系 Q 版自然色風格做 3D 立勛小人（參考本人大頭照：灰白捲髮、圓眼鏡、笑臉；體型用中性說法如「中等身材」），在展示走廊依序帶看每件作品：走到作品前停 1 秒 → 作品照片放大 3 秒 → 關上走向下一件，循環；要有暫停／繼續、上一件／下一件。',
     '小人服裝依作品所在地區換成當地典型服飾的可愛版（尊重文化、只取色彩與輪廓、不刻板化）；帽子或配件要呼應當站地標造型（例：阿爾貝羅貝洛＝灰白圓錐石頂＋頂端小尖飾的蘑菇屋帽）；宗教建築只取外形、不放宗教符號。',
     '原本的 Threads 式局部動態（愛心擺動）保留為次要版本，放在導覽小人下方。',
     '每個專案都要有一件「會動的設計作品應用」，做法參考 Threads @designkuntw 範例：主體不動、局部會動、首尾循環（約 10 秒）。',
@@ -420,7 +420,7 @@ window.XCFG = {
   ],
   sopColor: [
     '每個專案都要有「色彩計劃 Color Plan」按鈕，內容包含：定版主色票（色號＋用途）、60-30-10 比例、文字對比檢查。',
-    '介面維持平台定版日系 Q 版本週色票 #8FC878、#2F7D3A、#1B5E2E、#F6925A；地方色或主題色只占約一成。',
+    '介面維持平台定版日系 Q 版本週色票 #8FC878、#2F7D3A、#1B5E2E、#E0A85C；地方色或主題色只占約一成。',
     '附五個成功的國外色彩計劃（附來源），每個都要寫出「套用到本專案」怎麼做，並可一鍵試套用、一鍵還原。',
     '取色先從專案自己的照片或素材取樣（朗克洛色彩地理學），不憑空挑色。'
   ],

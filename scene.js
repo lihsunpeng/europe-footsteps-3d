@@ -1,9 +1,9 @@
 // v3.7 通用真實廣場場景：依 data/scenes/NN.json（OpenStreetMap 建物輪廓／部件、街道、廣場、綠地、水域、樹、噴泉、方尖碑）
 // 與 data/routes.json（真實步行動線、照片 GPS 位置）重建。1 單位 = S 公尺；動線起點→終點朝 -z。
-// 配色沿用 v44（#F894BB #ED6578 #EA3C3C #F6925A）。地標（郵輪、塞爾蘇斯圖書館、蛇柱、梅特蘭圓亭…）依實景參考照片簡化建模。
+// 配色沿用 v44（#7DB8E8 #E8A04A #C8553D #E0A85C）。地標（郵輪、塞爾蘇斯圖書館、蛇柱、梅特蘭圓亭…）依實景參考照片簡化建模。
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {ionic,corinthian,doric,bake,paving,M,marble,pPink,pCoral,pRed,pOrange,pGold} from './athens.js?v=3.10.2';
+import {ionic,corinthian,doric,bake,paving,M,marble,pPink,pCoral,pRed,pOrange,pGold} from './athens.js?v=3.13';
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const inPoly=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))c=!c;}return c;};
 const shp=pts=>{const s=new THREE.Shape();pts.forEach(([x,z],i)=>i?s.lineTo(x,-z):s.moveTo(x,-z));return s;};
@@ -22,15 +22,15 @@ function walls(P,y0,h,tile,c){const pos=[],uv=[],cl=[];let acc=0;
 function winTex(canvasTex,kind){return canvasTex(128,128,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);
   if(kind==='stone'){g.strokeStyle='rgba(150,120,110,.22)';g.lineWidth=3;for(let y=0;y<128;y+=32){g.beginPath();g.moveTo(0,y);g.lineTo(128,y);g.stroke();for(let x=(y/32)%2?0:32;x<128;x+=64){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+32);g.stroke();}}return;}
   if(kind==='trullo'){g.fillStyle='#f4efe9';g.fillRect(0,0,w,h);g.fillStyle='rgba(180,170,160,.25)';for(let i=0;i<40;i++)g.fillRect(rnd(0,128),rnd(0,128),3,2);return;}
-  if(kind==='arc'){g.fillStyle='#e9c9c4';g.beginPath();g.moveTo(18,128);g.lineTo(18,62);g.arc(64,62,46,Math.PI,0);g.lineTo(110,128);g.fill();g.fillStyle='#f6dcd6';g.fillRect(0,0,w,10);return;}
-  g.fillStyle=kind==='shut'?'#7fae9a':'#e2c6c6';g.fillRect(40,26,48,72);g.fillStyle='#fff7f2';g.fillRect(62,26,4,72);
+  if(kind==='arc'){g.fillStyle='#E9D5C4';g.beginPath();g.moveTo(18,128);g.lineTo(18,62);g.arc(64,62,46,Math.PI,0);g.lineTo(110,128);g.fill();g.fillStyle='#F6EAD6';g.fillRect(0,0,w,10);return;}
+  g.fillStyle=kind==='shut'?'#7fae9a':'#E2D0C4';g.fillRect(40,26,48,72);g.fillStyle='#fff7f2';g.fillRect(62,26,4,72);
   if(kind==='shut'){g.fillStyle='#6b9886';g.fillRect(28,26,12,72);g.fillRect(88,26,12,72);}
   g.strokeStyle='#ecd5d1';g.lineWidth=5;g.beginPath();g.moveTo(32,100);g.lineTo(96,100);g.stroke();g.fillStyle='#f3e4e0';g.fillRect(0,122,w,6);});}
-function sprite(canvasTex,rr,FONT,zh,en,big){const tex=canvasTex(760,210,(g,w,h)=>{rr(g,8,8,w-16,h-16,60);g.fillStyle='rgba(255,255,255,.94)';g.fill();g.lineWidth=10;g.strokeStyle='#F894BB';g.stroke();
-  g.textAlign='center';g.fillStyle='#6b2a3a';g.font=`900 ${big?68:58}px ${FONT}`;g.fillText(zh,w/2,98,w-44);g.font=`800 42px ${FONT}`;g.fillStyle='#c2456e';g.fillText(en,w/2,162,w-44);});
+function sprite(canvasTex,rr,FONT,zh,en,big){const tex=canvasTex(760,210,(g,w,h)=>{rr(g,8,8,w-16,h-16,60);g.fillStyle='rgba(255,255,255,.94)';g.fill();g.lineWidth=10;g.strokeStyle='#7DB8E8';g.stroke();
+  g.textAlign='center';g.fillStyle='#1F3A1B';g.font=`900 ${big?68:58}px ${FONT}`;g.fillText(zh,w/2,98,w-44);g.font=`800 42px ${FONT}`;g.fillStyle='#2F7D3A';g.fillText(en,w/2,162,w-44);});
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex}));s.scale.set(big?5.0:4.0,big?1.38:1.1,1);return s;}
-export function board(canvasTex,rr,FONT,lines,W=2.6,H=0.95){const tex=canvasTex(1000,360,(g,w,h)=>{rr(g,8,8,w-16,h-16,50);g.fillStyle='#fff';g.fill();g.lineWidth=12;g.strokeStyle='#ED6578';g.stroke();g.textAlign='left';
-  const n=lines.length,lh=Math.min(84,(h-60)/n);lines.forEach((s,i)=>{const main=i%2===0&&i<2;g.fillStyle=i===0?'#6b2a3a':i===1?'#c2456e':'#a0586c';g.font=`${i===0?900:i===1?800:700} ${i===0?60:i===1?44:38}px ${FONT}`;g.fillText(s,40,64+i*lh+(i?10:0),w-80);});});
+export function board(canvasTex,rr,FONT,lines,W=2.6,H=0.95){const tex=canvasTex(1000,360,(g,w,h)=>{rr(g,8,8,w-16,h-16,50);g.fillStyle='#fff';g.fill();g.lineWidth=12;g.strokeStyle='#E8A04A';g.stroke();g.textAlign='left';
+  const n=lines.length,lh=Math.min(84,(h-60)/n);lines.forEach((s,i)=>{const main=i%2===0&&i<2;g.fillStyle=i===0?'#1F3A1B':i===1?'#2F7D3A':'#3F7F5A';g.font=`${i===0?900:i===1?800:700} ${i===0?60:i===1?44:38}px ${FONT}`;g.fillText(s,40,64+i*lh+(i?10:0),w-80);});});
   return new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.FrontSide}));}
 // ---------- 地標 ----------
 const sandM=M(0xead9c3,{roughness:.9}),sand2=M(0xe0cbb1,{roughness:.9}),bronze=M(0x6f5a43,{roughness:.45,metalness:.5}),whiteH=M(0xfdfbf8,{roughness:.5}),navy=M(0x24365e,{roughness:.5}),glass=M(0x9fc3d9,{roughness:.2,metalness:.2});
@@ -153,7 +153,7 @@ function landmark(L,ctx){const {canvasTex,rr,FONT}=ctx;const g=new THREE.Group()
   if(L.zh){const s=sprite(canvasTex,rr,FONT,L.zh,L.en,true);s.position.set(0,h+1.4,0);g.add(s);}
   return g;}
 // ---------- 主程式 ----------
-const PALS={def:[0xfbe9e4,0xf9dcd2,0xf6e6d4,0xf3d6dc,0xfff3ea,0xf2e2d9],memorial:[0xcfcac4,0xc4bfba,0xd6d1cb,0xbdb8b2,0xc9c3bc],corfu:[0xf3d9a8,0xefc89a,0xf6e2b8,0xe9b69a,0xf4d2c0,0xf7e7c9],trulli:[0xfbf8f3,0xf6f1ea,0xfffcf7],ist:[0xf2e4d6,0xe9d6c6,0xf5ebe0,0xdcc4b6,0xf3dcd4],mete:[0xe9dcc6,0xdccbb0,0xf0e4d0,0xd8c4a8],tor:[0xd98b6e,0xcf7d63,0xe5a084,0xc8735d,0xe9b29a],waw:[0xf3d9a4,0xeeb48e,0xd9e3b8,0xf5c2b8,0xf8ecd0,0xc9dbe6,0xf7cfa6,0xe8a598]};
+const PALS={def:[0xfbe9e4,0xf9dcd2,0xf6e6d4,0xf3e6d4,0xfff3ea,0xf2e2d9],memorial:[0xcfcac4,0xc4bfba,0xd6d1cb,0xbdb8b2,0xc9c3bc],corfu:[0xf3d9a8,0xefc89a,0xf6e2b8,0xe9b69a,0xf4d2c0,0xf7e7c9],trulli:[0xfbf8f3,0xf6f1ea,0xfffcf7],ist:[0xf2e4d6,0xe9d6c6,0xf5ebe0,0xdcc4b6,0xf3dcd4],mete:[0xe9dcc6,0xdccbb0,0xf0e4d0,0xd8c4a8],tor:[0xd98b6e,0xcf7d63,0xe5a084,0xc8735d,0xe9b29a],waw:[0xf3d9a4,0xeeb48e,0xd9e3b8,0xf0d0b0,0xf8ecd0,0xc9dbe6,0xf7cfa6,0xe8a598]};
 export function buildScene(ctx){const {D,R,off,path,PL,grp,canvasTex,rr,FONT,arc}=ctx;const g=new THREE.Group();g.position.set(off[0],0,off[1]);grp.add(g);
   const S=D.S,tile=[3.6/S,3.4/S],pal=PALS[D.palette]||PALS.def,v=D.view;
   // 地面
@@ -209,13 +209,13 @@ export function buildScene(ctx){const {D,R,off,path,PL,grp,canvasTex,rr,FONT,arc
   if(G.roof.length){const m=new THREE.Mesh(mergeGeometries(G.roof.map(x=>{x.deleteAttribute('uv');return x;})),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,side:THREE.DoubleSide}));m.castShadow=true;g.add(m);}
   // 樹
   if(D.trees.length){const n=D.trees.length;const tr=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1,0.14,1.3,6),M(0xb98272),n),cr=new THREE.InstancedMesh(new THREE.SphereGeometry(0.85,10,8),M(0xffffff,{roughness:.7}),n);
-    const m4=new THREE.Matrix4(),col=new THREE.Color();const TP=[0xa8d49a,0x9fcf8f,0xb6dca4,0xffc2d6,0xa6d6a0];
+    const m4=new THREE.Matrix4(),col=new THREE.Color();const TP=[0xa8d49a,0x9fcf8f,0xb6dca4,0xc9e6ae,0xa6d6a0];
     D.trees.forEach(([x,z],i)=>{const s=0.8+rnd()*0.5;m4.makeScale(s,s,s).setPosition(x,0.65*s,z);tr.setMatrixAt(i,m4);m4.makeScale(s*1.1,s,s*1.1).setPosition(x,1.75*s,z);cr.setMatrixAt(i,m4);cr.setColorAt(i,col.setHex(TP[i%TP.length]));});
     tr.castShadow=cr.castShadow=true;g.add(tr,cr);}
   // 噴泉、方尖碑、紀念柱、雕像
   for(const p of D.pois){const q=new THREE.Group();q.position.set(p.p[0],0,p.p[1]);g.add(q);
     if(p.k==='fountain'){const r=Math.min(p.r||0.9,3);const w=new THREE.Mesh(new THREE.CylinderGeometry(r,r+0.05,0.4,32,1,true),marble);w.position.y=0.2;q.add(w);const wt=new THREE.Mesh(new THREE.CircleGeometry(r-0.03,32),M(0xb9e3ef,{roughness:.15}));wt.rotation.x=-Math.PI/2;wt.position.y=0.3;q.add(wt);q.add(box(0.25,0.9,0.25,marble,0,0.45,0));}
-    else if(p.k==='obelisk'){const h=p.h,b=Math.max(0.3,(p.r||h*0.06)*0.9);q.add(box(b*2.6,h*0.12,b*2.6,M(0xd8c6b8),0,h*0.06,0));const sh=new THREE.CylinderGeometry(b*0.55,b,h*0.8,4,1);sh.rotateY(Math.PI/4);const m=new THREE.Mesh(sh,M(0xd9a9a0,{roughness:.6}));m.position.y=h*0.12+h*0.4;m.castShadow=true;q.add(m);const tp=new THREE.Mesh(new THREE.ConeGeometry(b*0.55*1.41*0.72,h*0.08,4),pGold);tp.rotation.y=Math.PI/4;tp.position.y=h*0.92+h*0.04;q.add(tp);}
+    else if(p.k==='obelisk'){const h=p.h,b=Math.max(0.3,(p.r||h*0.06)*0.9);q.add(box(b*2.6,h*0.12,b*2.6,M(0xd8c6b8),0,h*0.06,0));const sh=new THREE.CylinderGeometry(b*0.55,b,h*0.8,4,1);sh.rotateY(Math.PI/4);const m=new THREE.Mesh(sh,M(0xd4c0b0,{roughness:.6}));m.position.y=h*0.12+h*0.4;m.castShadow=true;q.add(m);const tp=new THREE.Mesh(new THREE.ConeGeometry(b*0.55*1.41*0.72,h*0.08,4),pGold);tp.rotation.y=Math.PI/4;tp.position.y=h*0.92+h*0.04;q.add(tp);}
     else if(p.k==='column'){q.add(box(1,0.6,1,marble,0,0.3,0));const c=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.34,p.h,16),marble);c.position.y=0.6+p.h/2;q.add(c);if(p.st){q.add(box(0.8,0.25,0.8,marble,0,0.6+p.h+0.12,0));const st=new THREE.Mesh(new THREE.CapsuleGeometry(0.22,0.9,4,8),p.h>6?bronze:marble);st.position.y=0.6+p.h+0.25+0.67;q.add(st);}}
     else if(p.k==='well'){const wd=M(0x9a6b4f,{roughness:.9}),sh=M(0x7d5a48,{roughness:.9});q.add(new THREE.Mesh(new THREE.CylinderGeometry(0.9,0.95,0.7,8),wd));q.children.at(-1).position.y=0.35;
       for(let i=0;i<8;i++){const a=i/8*Math.PI*2;q.add(box(0.14,2.2,0.14,wd,Math.cos(a)*1.05,1.1,Math.sin(a)*1.05));}
@@ -238,5 +238,5 @@ export function buildScene(ctx){const {D,R,off,path,PL,grp,canvasTex,rr,FONT,arc
   for(const s of D.signs){const q=V3(s.p[0]+off[0],0,s.p[1]+off[1]);let bu=0,bd=1e9;for(let i=0;i<=600;i++){const u=arc[0]/PL+(arc[1]-arc[0])/PL*i/600;const p=path.getPointAt(Math.min(.999,u));const d=(p.x-q.x)**2+(p.z-q.z)**2;if(d<bd){bd=d;bu=u;}}
     const t=path.getTangentAt(Math.min(.999,bu)),p=path.getPointAt(Math.min(.999,bu));const side=V3(-t.z,0,t.x);const w=p.clone().addScaledVector(side,(s.sd||1)*2.1);
     const lines=[s.zh,s.en];if(s.zh2)lines.push(s.zh2,s.en2);const bd2=board(canvasTex,rr,FONT,lines,2.6,lines.length>2?1.0:0.62);bd2.position.copy(w).setY(1.85);bd2.lookAt(w.clone().addScaledVector(t,-6).setY(1.85));grp.add(bd2);
-    const po=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.4,6),M(0x8a4a5a));po.position.copy(w).setY(0.7);grp.add(po);}
+    const po=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.4,6),M(0x8a5e36));po.position.copy(w).setY(0.7);grp.add(po);}
   return g;}

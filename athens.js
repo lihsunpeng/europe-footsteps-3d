@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.6,...o});
 export const marble=M(0xfbf2ec,{roughness:.62}),leafM=M(0x7fb069,{roughness:.55,side:THREE.DoubleSide}),leafS=M(0xa9cf8a,{side:THREE.DoubleSide});
-export const pPink=M(0xF894BB,{roughness:.5}),pCoral=M(0xED6578,{roughness:.5}),pRed=M(0xEA3C3C,{roughness:.5}),pOrange=M(0xF6925A,{roughness:.5}),pGold=M(0xE9A84C,{roughness:.35,metalness:.35});
+export const pPink=M(0x7DB8E8,{roughness:.5}),pCoral=M(0xE8A04A,{roughness:.5}),pRed=M(0xC8553D,{roughness:.5}),pOrange=M(0xE0A85C,{roughness:.5}),pGold=M(0xE9A84C,{roughness:.35,metalness:.35});
 const sideP=s=>[s,s,marble,marble,s,s];
 const lathe=(pts,seg=24,mat=marble)=>new THREE.Mesh(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),seg),mat);
 function shaft(R0,R1,H,n,depth,fillet){const ts=n*4,ys=6,pos=[],idx=[];
@@ -108,8 +108,8 @@ export function buildAthens({path,PL,uGate,uEnd,grp,canvasTex,rr,FONT}){
           const fr=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.12,len),[marble,marble,pCoral,marble,marble,marble]);fr.position.copy(mid).setY(HT+0.16+0.4);fr.rotation.y=ang;grp.add(fr);}
         const st=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.16,i<S.length-1?len:1.2),stylM);st.position.copy(mid).setY(0.08);st.rotation.y=ang;st.receiveShadow=true;grp.add(st);}
       // 段名牌：面向走來的人
-      const s0=S[0];const tex=canvasTex(640,180,(g,w,h)=>{rr(g,6,6,w-12,h-12,50);g.fillStyle='#fff';g.fill();g.lineWidth=10;g.strokeStyle='#ED6578';g.stroke();
-        g.textAlign='center';g.fillStyle='#6b2a3a';g.font=`900 64px ${FONT}`;g.fillText(zh,w/2,92);g.font=`800 40px ${FONT}`;g.fillStyle='#c2456e';g.fillText(en,w/2,146);});
+      const s0=S[0];const tex=canvasTex(640,180,(g,w,h)=>{rr(g,6,6,w-12,h-12,50);g.fillStyle='#fff';g.fill();g.lineWidth=10;g.strokeStyle='#E8A04A';g.stroke();
+        g.textAlign='center';g.fillStyle='#1F3A1B';g.font=`900 64px ${FONT}`;g.fillText(zh,w/2,92);g.font=`800 40px ${FONT}`;g.fillStyle='#2F7D3A';g.fillText(en,w/2,146);});
       const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.7,0.48),new THREE.MeshBasicMaterial({map:tex,transparent:true}));
       sign.position.copy(s0.q).setY(HT+1.05);sign.lookAt(s0.q.clone().addScaledVector(s0.t,-6).setY(HT+1.05));grp.add(sign);}
   });}
