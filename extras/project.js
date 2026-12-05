@@ -44,7 +44,7 @@ window.XCFG = {
       '分層：用色彩遮罩把 6 顆紅色愛心各自切成一層，原位置用 LaMa 補圖補成乾淨的街景，愛心才能擺動又不留下殘影。',
       '動作：愛心以「吊掛點」為軸各自擺 3.5–6 度、3–4.4 秒，彼此錯開；足跡沿石板路由近到遠一步步出現、越遠越小；路燈與燈泡閃爍；粉色花瓣飄落。',
       '不動的部分：街道、房子、天空，以及下方文字帶（標題、站數、行動按鈕），符合「主體不動、局部會動」。',
-      '色彩用本專案定版粉暖色票（足跡 #F894BB／#ED6578、花瓣 #F894BB／#F6925A）；按鈕「走進石板路」會直接帶你進入石板路模式。'
+      '色彩用本專案定版本週色票（足跡 #8FC878／#2F7D3A、花瓣 #8FC878／#F6925A）；按鈕「走進石板路」會直接帶你進入石板路模式。'
     ],
     uses: [
       '錄成 10 秒循環影片，當 Threads／IG 貼文或限動的開場。',
@@ -60,7 +60,7 @@ window.XCFG = {
     introEn: 'A chibi 3D Li-Hsun walks the gallery: stop 1 s → photo opens 3 s → closes → next. Outfit follows the country, the hat echoes each station\'s landmark.',
     how: [
       '像本人：依立勛的大頭照做出灰白相間的捲髮、無框圓眼鏡、彎彎笑眼與笑口；體型用「中等身材」比例（頭大身小約 1 : 1.3 的 Q 版）。',
-      '風格：沿用台北島 v44 定版日系 Q 版粉暖色票（#F894BB、#ED6578、#EA3C3C、#F6925A），卡通三階光影（toon shading），圓潤無尖角。',
+      '風格：沿用台北島 v44 定版日系 Q 版本週色票（#8FC878、#2F7D3A、#1B5E2E、#F6925A），卡通三階光影（toon shading），圓潤無尖角。',
       '服裝依國家：希臘＝白襯衫＋愛琴海藍背心＋金色腰帶；土耳其＝白襯衫＋深紅金邊背心（yelek）＋條紋腰帶；義大利＝米白襯衫＋橄欖綠背心＋紅領巾；波蘭＝白襯衫＋紅背心＋彩色花點（羅維奇民俗花色）。只取顏色與輪廓做可愛版，不誇張、不搞笑、不刻板化。',
       '帽子呼應地標：每站換一頂當地地標造型的小帽子，換帽時「啵」一下彈出來；宗教建築只取外形輪廓，不放宗教符號。',
       '節奏：走路約 2 秒 → 停 1 秒（舉手指向作品）→ 放大 3 秒 → 關上 0.4 秒；可暫停／繼續、上一件／下一件；系統設定「減少動態」時預設暫停。'
@@ -68,8 +68,8 @@ window.XCFG = {
     outfits: {
       gr: { zh: '希臘：白襯衫＋愛琴海藍背心', shirt: '#FFFFFF', vest: '#3D7FC8', sash: '#F6C46E', pants: '#3A4A6E' },
       tr: { zh: '土耳其：深紅金邊背心＋條紋腰帶', shirt: '#FFFDF6', vest: '#B8323A', sash: '#F6C46E', scarf: null, pants: '#4A4060', dots: ['#F6C46E', '#F6C46E', '#F6C46E', '#F6C46E', '#F6C46E'] },
-      it: { zh: '義大利（普利亞）：橄欖綠背心＋紅領巾', shirt: '#FFF6E6', vest: '#7A8A4A', scarf: '#EA3C3C', pants: '#8A5E36' },
-      pl: { zh: '波蘭：紅背心＋彩色民俗花點', shirt: '#FFFFFF', vest: '#D93A3A', pants: '#2F2A3A', dots: ['#F6C46E', '#3D8FD8', '#5CC24E', '#F894BB', '#FFFFFF'] }
+      it: { zh: '義大利（普利亞）：橄欖綠背心＋紅領巾', shirt: '#FFF6E6', vest: '#7A8A4A', scarf: '#1B5E2E', pants: '#8A5E36' },
+      pl: { zh: '波蘭：紅背心＋彩色民俗花點', shirt: '#FFFFFF', vest: '#D93A3A', pants: '#2F2A3A', dots: ['#F6C46E', '#3D8FD8', '#5CC24E', '#8FC878', '#FFFFFF'] }
     },
     works: [
      {
@@ -326,16 +326,16 @@ window.XCFG = {
   },
   color: {
     ink: '#6b2a3a', bg: '#fff6f3',
-    intro: '本專案的色彩計劃 = 平台定版的日系 Q 版粉暖色票（介面）＋ 依朗克洛「色彩地理學」從本站照片取樣的四國地方色（只用在國家標籤、路線與照片框）。介面一律粉暖，地方色只占一成，讓 25 站看起來是同一個作品。',
+    intro: '本專案的色彩計劃 = 平台定版的日系 Q 版本週色票（介面）＋ 依朗克洛「色彩地理學」從本站照片取樣的四國地方色（只用在國家標籤、路線與照片框）。介面一律粉暖，地方色只占一成，讓 25 站看起來是同一個作品。',
     core: [
-      { hex: '#F894BB', zh: '櫻花粉', en: 'Sakura Pink', role: '主色：框線、標籤' },
-      { hex: '#ED6578', zh: '珊瑚粉', en: 'Coral', role: '主色：按鈕、標題' },
-      { hex: '#EA3C3C', zh: '莓果紅', en: 'Berry Red', role: '強調：站名、目前位置' },
+      { hex: '#8FC878', zh: '草綠', en: 'Fresh Green', role: '主色：框線、標籤' },
+      { hex: '#2F7D3A', zh: '深草綠', en: 'Deep Green', role: '主色：按鈕、標題' },
+      { hex: '#1B5E2E', zh: '森林綠', en: 'Forest Green', role: '強調：站名、目前位置' },
       { hex: '#F6925A', zh: '杏橘', en: 'Apricot', role: '點綴：導覽、日期' },
       { hex: '#FFF6F3', zh: '奶油白', en: 'Cream', role: '底色' },
       { hex: '#6B2A3A', zh: '可可棕', en: 'Cocoa', role: '文字' }
     ],
-    ratio: [ { hex: '#FFF6F3', label: '底色 Base', pct: 60 }, { hex: '#F894BB', label: '粉色 Pinks', pct: 30 }, { hex: '#F6925A', label: '點綴 Accent', pct: 10 } ],
+    ratio: [ { hex: '#FFF6F3', label: '底色 Base', pct: 60 }, { hex: '#8FC878', label: '主色 Greens', pct: 30 }, { hex: '#F6925A', label: '點綴 Accent', pct: 10 } ],
     ratioNote: '60-30-10 rule: 60% cream base, 30% pinks for frames and buttons, 10% red/apricot/local accents.',
     accentTitle: '四國地方色（從本站照片 K-means 取樣）Local accents sampled from our photos',
     accentNote: '方法：每國取各站照片縮圖，用 K-means 分成 10 群，挑出最能代表當地的 4 色（牆、石、屋頂、天空或海）。',
@@ -347,7 +347,7 @@ window.XCFG = {
     ],
     apply: {
       longyearbyen: { how: '「每國一色、同色收邊」：希臘、土耳其、義大利、波蘭各指定一個主色，站點標籤、路線與照片框都用同一色，切換國家一眼就分得出來。', palette: { p1: '#D9A13B', p2: '#B5432F', p3: '#2F6E7A', p4: '#4F7D5C' } },
-      burano: { how: '「相鄰不同色」：25 站清單與地圖標籤依序輪替 4 個高彩色，像布拉諾的房子一樣有節奏，長清單不單調。', palette: { p1: '#F2A1B4', p2: '#E4572E', p3: '#3F88C5', p4: '#F3C13A' } },
+      burano: { how: '「相鄰不同色」：25 站清單與地圖標籤依序輪替 4 個高彩色，像布拉諾的房子一樣有節奏，長清單不單調。', palette: { p1: '#8FC878', p2: '#E4572E', p3: '#3F88C5', p4: '#F3C13A' } },
       tirana: { how: '「大膽色塊當章節」：每個國家的開頭頁加一塊幾何色塊與大字國名，像地拉那的立面一樣用色彩宣告「進入新章節」。', palette: { p1: '#F4D35E', p2: '#7A3E9D', p3: '#E63946', p4: '#F28C28' } },
       favela: { how: '「整條路線做漸層」：25 站依旅行順序從暖到冷排成一條彩虹漸層，地圖上的路線線條一路變色，整體統一又熱鬧。', palette: { p1: '#FFB400', p2: '#FF5A5F', p3: '#7B0099', p4: '#00A699' } },
       lenclos: { how: '「現場取樣」：就是本頁上方的四國地方色——從我們自己拍的照片取樣，再挑代表色；試套用後介面會換成地中海與波蘭的土石色。', palette: { p1: '#DBAA7F', p2: '#C47553', p3: '#59729C', p4: '#C58758' } }
@@ -357,7 +357,7 @@ window.XCFG = {
     center: '石板路上的足跡 3D', centerEn: 'Footprints on Cobblestones 3D',
     intro: '依博贊心智圖的格式：中心是作品名稱，六條彩色主枝由粗到細往外長，一條線只寫一個關鍵詞；左右平衡，虛線是跨枝關係。每個節點都配上本站自己的照片或畫面截圖（博贊建議「用圖像」），點縮圖可放大。',
     branches: [
-      { cap: '旅程：格但斯克莫特拉瓦河畔的起重機', zh: '旅程', en: 'Journey', color: '#ED6578', img: 'photos/19/2026-06-23_16-07-29_t.webp', full: 'photos/19/2026-06-23_16-07-29.webp', kids: [
+      { cap: '旅程：格但斯克莫特拉瓦河畔的起重機', zh: '旅程', en: 'Journey', color: '#2F7D3A', img: 'photos/19/2026-06-23_16-07-29_t.webp', full: 'photos/19/2026-06-23_16-07-29.webp', kids: [
         { t: '希臘 8 站', img: 'photos/07/2026-02-03_14-36-41_t.webp', full: 'photos/07/2026-02-03_14-36-41.webp', cap: '希臘・雅典衛城（第 7 站）' },
         { t: '土耳其 3 站', img: 'photos/04/2026-01-28_09-11-45_t.webp', full: 'photos/04/2026-01-28_09-11-45.webp', cap: '土耳其・伊斯坦堡（第 4 站）' },
         { t: '義大利 1 站', img: 'photos/06/2026-01-31_11-39-22_t.webp', full: 'photos/06/2026-01-31_11-39-22.webp', cap: '義大利・阿爾貝羅貝洛（第 6 站）' },
@@ -371,15 +371,15 @@ window.XCFG = {
         { t: '自動導覽', img: 'extras/mm/tour_t.webp', full: 'extras/mm/tour.webp' },
         { t: '上一站／下一站', img: 'extras/mm/next_t.webp', full: 'extras/mm/next.webp' }
       ] },
-      { cap: '內容：雅典的希臘回紋鐵窗', zh: '內容', en: 'Content', color: '#EA3C3C', img: 'photos/01/2026-01-22_13-04-34_t.webp', full: 'photos/01/2026-01-22_13-04-34.webp', kids: [
+      { cap: '內容：雅典的希臘回紋鐵窗', zh: '內容', en: 'Content', color: '#1B5E2E', img: 'photos/01/2026-01-22_13-04-34_t.webp', full: 'photos/01/2026-01-22_13-04-34.webp', kids: [
         { t: '每站 8–12 張照片', img: 'extras/mm/photos_t.webp', full: 'extras/mm/photos.webp' },
         { t: '中英文說明', img: 'extras/mm/caption_t.webp', full: 'extras/mm/caption.webp' },
         { t: '講義圖', img: 'photos/01/00_01_art_classical-orders_t.webp', full: 'photos/01/00_01_art_classical-orders.webp', cap: '講義圖：古典柱式' },
         { t: '旅途合照', img: 'photos/22/2026-06-28_11-14-19_t.webp', full: 'photos/22/2026-06-28_11-14-19.webp', cap: '旅途照片：波蘭海爾半島' },
         { t: '本站專屬連結', img: 'extras/mm/link_t.webp', full: 'extras/mm/link.webp' }
       ] },
-      { cap: '設計：會動應用（阿爾貝羅貝洛）', zh: '設計', en: 'Design', color: '#F894BB', img: 'extras/mm/motion_t.webp', full: 'extras/mm/motion.webp', kids: [
-        { t: 'Q 版粉暖色票', img: 'extras/mm/colortop_t.webp', full: 'extras/mm/colortop.webp' },
+      { cap: '設計：會動應用（阿爾貝羅貝洛）', zh: '設計', en: 'Design', color: '#8FC878', img: 'extras/mm/motion_t.webp', full: 'extras/mm/motion.webp', kids: [
+        { t: 'Q 版本週色票', img: 'extras/mm/colortop_t.webp', full: 'extras/mm/colortop.webp' },
         { t: '圓角卡片按鈕', img: 'extras/mm/home_t.webp', full: 'extras/mm/home.webp' },
         { t: '黃金比例構圖', img: 'extras/mm/motiontop_t.webp', full: 'extras/mm/motiontop.webp' },
         { t: '會動的設計應用', img: 'extras/mm/motion_t.webp', full: 'extras/mm/motion.webp', cap: '會動應用：阿爾貝羅貝洛愛心擺動' },
@@ -420,7 +420,7 @@ window.XCFG = {
   ],
   sopColor: [
     '每個專案都要有「色彩計劃 Color Plan」按鈕，內容包含：定版主色票（色號＋用途）、60-30-10 比例、文字對比檢查。',
-    '介面維持平台定版日系 Q 版粉暖色票 #F894BB、#ED6578、#EA3C3C、#F6925A；地方色或主題色只占約一成。',
+    '介面維持平台定版日系 Q 版本週色票 #8FC878、#2F7D3A、#1B5E2E、#F6925A；地方色或主題色只占約一成。',
     '附五個成功的國外色彩計劃（附來源），每個都要寫出「套用到本專案」怎麼做，並可一鍵試套用、一鍵還原。',
     '取色先從專案自己的照片或素材取樣（朗克洛色彩地理學），不憑空挑色。'
   ],

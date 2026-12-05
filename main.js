@@ -41,7 +41,7 @@ function dirPlanar(x,y){const rho=Math.hypot(x,y);if(rho<1e-9)return new THREE.V
 const POLE=dirLL(0,90);
 function frame(dir){const n=POLE.clone().addScaledVector(dir,-POLE.dot(dir)).normalize();const e=new THREE.Vector3().crossVectors(n,dir).normalize();return {u:dir,n,e};}
 
-const scene=new THREE.Scene();scene.background=bgTex('#ffd6e4','#ffeef3','#ffe2cf');
+const scene=new THREE.Scene();scene.background=bgTex('#B5D99C','#DDEFCB','#EEF7E3');
 scene.add(new THREE.HemisphereLight(0xfff4f7,0xf6a9b9,1.25));
 const sun=new THREE.DirectionalLight(0xfff1e0,1.8);sun.position.set(-14,40,22);sun.castShadow=true;sun.shadow.mapSize.set(isPhone()?1024:2048,isPhone()?1024:2048);
 Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:120});sun.shadow.bias=-0.0005;sun.shadow.normalBias=0.03;scene.add(sun);scene.add(sun.target);
@@ -128,7 +128,7 @@ const stars=routes.map((r,i)=>{const m=new THREE.Mesh(starG,starM);scene.add(m);
 const plane=new THREE.Mesh(starG,starM);plane.scale.setScalar(6);scene.add(plane);
 
 // ================= STREET (B: cobblestone walk) =================
-const street=new THREE.Scene();street.background=bgTex('#ffd6e4','#fff0f4','#ffe8d6');street.fog=new THREE.Fog(0xfff0f4,22,110);
+const street=new THREE.Scene();street.background=bgTex('#B5D99C','#DDEFCB','#EEF7E3');street.fog=new THREE.Fog(0xDDEFCB,22,110);
 street.add(new THREE.HemisphereLight(0xfff6f8,0xf3c3cf,1.3));
 const ssun=new THREE.DirectionalLight(0xfff1e0,1.6);ssun.position.set(10,20,8);ssun.castShadow=true;ssun.shadow.mapSize.set(1024,1024);
 Object.assign(ssun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:60});street.add(ssun);street.add(ssun.target);
