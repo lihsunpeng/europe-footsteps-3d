@@ -6,9 +6,9 @@ window.XCFG = {
   motion: {
     W: 1400, H: 865,
     bg: 'motion/bg.webp',
-    alt: '阿爾貝羅貝洛石板街：掛在空中的紅色愛心輕輕擺動，粉紅足跡沿著石板路往前走',
+    alt: '阿爾貝羅貝洛石板街：掛在空中的紅色愛心輕輕擺動，草綠足跡沿著石板路往前走',
     subtitleEn: 'Cinemagraph from our own Alberobello photo',
-    intro: '用本站第 6 站阿爾貝羅貝洛的照片，學 Threads 範例的「靜態插畫局部會動」做法：街道與房子不動，只讓掛在空中的愛心像被風吹一樣擺動，再加上一步一步往前走的粉紅足跡、閃爍的小燈泡和飄落的花瓣。上方畫面占 61.8%、下方文字帶 38.2%，是黃金比例。',
+    intro: '用本站第 6 站阿爾貝羅貝洛的照片，學 Threads 範例的「靜態插畫局部會動」做法：街道與房子不動，只讓掛在空中的愛心像被風吹一樣擺動，再加上一步一步往前走的草綠足跡、閃爍的小燈泡和飄落的草綠與杏橘色花瓣。上方畫面占 61.8%、下方文字帶 38.2%，是黃金比例。',
     introEn: 'Street stays still; only the hanging hearts sway, footprints walk the cobblestones, bulbs twinkle and petals drift. Image 61.8% / text band 38.2% (golden ratio).',
     layers: [
       { file: 'motion/heart0.webp', x: 98,  y: 211, w: 153, h: 137, pivotX: 50.7, a: 5,   d: 3.4, dl: 0 },
@@ -42,7 +42,7 @@ window.XCFG = {
     howOurs: [
       '素材：直接用本站第 6 站的現成照片（阿爾貝羅貝洛蘑菇屋街道），裁成 1.618 : 1 放在上方 61.8%。',
       '分層：用色彩遮罩把 6 顆紅色愛心各自切成一層，原位置用 LaMa 補圖補成乾淨的街景，愛心才能擺動又不留下殘影。',
-      '動作：愛心以「吊掛點」為軸各自擺 3.5–6 度、3–4.4 秒，彼此錯開；足跡沿石板路由近到遠一步步出現、越遠越小；路燈與燈泡閃爍；粉色花瓣飄落。',
+      '動作：愛心以「吊掛點」為軸各自擺 3.5–6 度、3–4.4 秒，彼此錯開；足跡沿石板路由近到遠一步步出現、越遠越小；路燈與燈泡閃爍；草綠與杏橘色花瓣飄落。',
       '不動的部分：街道、房子、天空，以及下方文字帶（標題、站數、行動按鈕），符合「主體不動、局部會動」。',
       '色彩用本專案定版本週色票（足跡 #8FC878／#2F7D3A、花瓣 #8FC878／#E0A85C）；按鈕「走進石板路」會直接帶你進入石板路模式。'
     ],
@@ -336,7 +336,7 @@ window.XCFG = {
       { hex: '#1F3A1B', zh: '可可棕', en: 'Cocoa', role: '文字' }
     ],
     ratio: [ { hex: '#EEF7E3', label: '底色 Base', pct: 60 }, { hex: '#8FC878', label: '主色 Greens', pct: 30 }, { hex: '#E0A85C', label: '點綴 Accent', pct: 10 } ],
-    ratioNote: '60-30-10 rule: 60% cream base, 30% pinks for frames and buttons, 10% red/apricot/local accents.',
+    ratioNote: '60-30-10 rule: 60% cream base, 30% greens for frames and buttons, 10% apricot/local accents.',
     accentTitle: '四國地方色（從本站照片 K-means 取樣）Local accents sampled from our photos',
     accentNote: '方法：每國取各站照片縮圖，用 K-means 分成 10 群，挑出最能代表當地的 4 色（牆、石、屋頂、天空或海）。',
     accents: [

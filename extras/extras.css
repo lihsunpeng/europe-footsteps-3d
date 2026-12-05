@@ -98,7 +98,7 @@ body.xov-open #xdock{display:none}
 #xtry[hidden]{display:none}
 #xtry button{font:inherit;min-height:40px;border-radius:999px;border:2px solid var(--x1);background:var(--x2);color:#fff;font-weight:800;padding:0 12px;cursor:pointer}
 /* mind map */
-.mmwrap{position:relative;border:2px solid #8DB874;border-radius:18px;background:#fffdfd;overflow:auto;-webkit-overflow-scrolling:touch;max-height:72vh;max-height:72dvh}
+.mmwrap{position:relative;border:2px solid #8DB874;border-radius:18px;background:#EEF7E3;overflow:auto;-webkit-overflow-scrolling:touch;max-height:72vh;max-height:72dvh}
 .mmwrap svg{display:block;width:var(--mmw,100%);min-width:100%;height:auto}
 .mmtools{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .mmtools button{font:inherit;min-width:44px;min-height:44px;border:2px solid var(--x1);border-radius:999px;background:#fff;font-weight:800;cursor:pointer;color:var(--xink)}
