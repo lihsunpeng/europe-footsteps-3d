@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {buildAthens} from './athens.js?v=3.16';
-import {buildSyntagma,synRoute} from './syntagma.js?v=3.16';
-import {buildScene} from './scene.js?v=3.16';
-const V='3.16';const PAGEV='8';// V=資源快取版本；PAGEV=對外網址版本
+import {buildAthens} from './athens.js?v=3.17';
+import {buildSyntagma,synRoute} from './syntagma.js?v=3.17';
+import {buildScene} from './scene.js?v=3.17';
+const V='3.17';const PAGEV='8';// V=資源快取版本；PAGEV=對外網址版本
 const $=s=>document.querySelector(s);
 const isPhone=()=>innerWidth<=760;
 const [GEO,DATA,SYND,RTS]=await Promise.all([fetch('data/geo.json?v='+V).then(r=>r.json()),fetch('data/stations.json?v='+V).then(r=>r.json()),fetch('data/syntagma.json?v='+V).then(r=>r.json()).catch(()=>null),fetch('data/routes.json?v='+V).then(r=>r.json()).catch(()=>({}))]);
@@ -304,6 +304,7 @@ $('#fold').onclick=()=>{panel.classList.toggle('folded');$('#fold').textContent=
 
 // ================= modes =================
 const fader=$('#fade');
+const TOUR_T=3*1.15;// 導覽專用：先前 ×3，再慢 15%（手動走與上下站不套用）
 function fade(cb,ms){const t=ms==null?380:ms;fader.classList.add('on');setTimeout(()=>{cb();setTimeout(()=>fader.classList.remove('on'),60);},t);}
 function setNav(){document.querySelectorAll('#views [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===(mode==='street'?'street':viewName)));}
 let viewName='europe';
@@ -312,9 +313,9 @@ let BACK=10/PL,AHEAD=9/PL,CH=3.0,TH=1.6;function streetCfg(){if(isPhone()){BACK=
   return {p:g.clone().addScaledVector(tg,-bk*PL).setY(CH),t:g.clone().addScaledVector(tg,ah*PL).setY(TH)};}
 function enterStreet(s,done){fade(()=>{mode='street';camera.fov=isPhone()?68:50;camera.updateProjectionMatrix();viewName='street';cur=s;const v=streetView(s);camera.position.copy(v.p);controls.target.copy(v.t);
   controls.minDistance=1.5;controls.maxDistance=30;controls.maxPolarAngle=Math.PI*0.49;controls.enablePan=false;ensureTextures(ST.indexOf(s));labWrap.style.display='none';
-  $('#hint').style.display='none';setNav();render();if(isPhone()){panel.classList.add('folded');$('#fold').textContent='▴';}done&&done();},touring?1140:380);}
+  $('#hint').style.display='none';setNav();render();if(isPhone()){panel.classList.add('folded');$('#fold').textContent='▴';}done&&done();},touring?Math.round(380*TOUR_T):380);}
 function exitStreet(s,done){fade(()=>{mode='map';camera.fov=42;camera.updateProjectionMatrix();viewName='europe';labWrap.style.display='';const D=s&&s.cl.m.length>1?(isPhone()?9:7):(isPhone()?11:9);
-  const v=s?viewAt(s.dir,D,0.78):viewEurope();camera.position.copy(v.p);controls.target.copy(v.t);camera.lookAt(v.t);setControls('local');setNav();render();done&&done();},touring?1140:380);}
+  const v=s?viewAt(s.dir,D,0.78):viewEurope();camera.position.copy(v.p);controls.target.copy(v.t);camera.lookAt(v.t);setControls('local');setNav();render();done&&done();},touring?Math.round(380*TOUR_T):380);}
 function walkTo(s,done){const i=ST.indexOf(s);ensureTextures(i);const v=streetView(s);
   walk={s:performance.now(),dur:2600,p0:camera.position.clone(),t0:controls.target.clone(),u0:closestU(),u1:s.su,v,done};controls.enabled=false;}
 function closestU(){let best=0,bd=1e9;for(let i=0;i<=400;i++){const u=i/400;const d=path.getPointAt(u).distanceToSquared(controls.target);if(d<bd){bd=d;best=u;}}return Math.max(0,best-AHEAD);}
@@ -324,8 +325,19 @@ function stepWalk(){if(!walk)return;const k=Math.min(1,(performance.now()-walk.s
   if(walk.v){const q=Math.max(0,Math.min(1,(k-0.6)/0.4));const sq=q*q*(3-2*q);P.lerp(walk.v.p,sq);Tt.lerp(walk.v.t,sq);}
   const blend=Math.min(1,k*4);camera.position.lerpVectors(walk.p0,P,blend);controls.target.lerpVectors(walk.t0,Tt,blend);
   if(k>=1){const w=walk;walk=null;controls.enabled=true;w.done&&w.done();}}
-function glide(s,done){// 導覽專用慢走看照片；時間 ×3（速度 1/3）。手動走與上一站／下一站不走這裡
-  const u0=s.su,u1=s.syn?Math.min(.999,s.syn.aEnd/PL):s.su+(1.6+s.photos.length*1.15)/PL;const base=s.syn?Math.min(26000,(u1-u0)*PL*130):Math.min(15000,6500*Math.max(1,s.photos.length/11));walk={s:performance.now(),dur:base*3,p0:camera.position.clone(),t0:controls.target.clone(),u0,u1,done};controls.enabled=false;}
+let tourRide=null;
+function tourTestScale(){return (window.__TOUR_TEST||new URLSearchParams(location.search).get('tourTest'))?0.12:1;}
+function tourWorkItems(s){return s.frames.map((f,k)=>{const pl=s.syn&&s.syn.place?s.syn.place[k]:null;const u=pl?pl.a/PL:s.su+(1.6+k*1.15)/PL;const sd=pl&&pl.sd!=null?pl.sd:(k%2?1:-1);return{k,f,pl,u,sd};});}
+function tourOrder(s){const items=tourWorkItems(s);const right=items.filter(x=>x.sd>=0).sort((a,b)=>a.u-b.u||a.k-b.k);const left=items.filter(x=>x.sd<0).sort((a,b)=>b.u-a.u||a.k-b.k);return{right,left,all:[...right,...left]};}
+function tourGateView(s,side){const u=Math.max(0,Math.min(.999,s.su));const g=path.getPointAt(u),tg=path.getTangentAt(u).setY(0).normalize();const right=new THREE.Vector3(-tg.z,0,tg.x);return{p:g.clone().addScaledVector(tg,-2.2).addScaledVector(right,side*1.2).setY(CH),t:g.clone().addScaledVector(tg,3.4).addScaledVector(right,side*0.25).setY(TH)};}
+function tourViewOf(item){const f=item.f,ph=f.ph,sc=(item.pl&&item.pl.sc)||1;const ar=ph.w/ph.h,H=(ar>1?1.5:1.9)*sc,Wd=Math.min(2.6*sc,H*ar);const center=f.fg.localToWorld(new THREE.Vector3(0,1.9,0));const u=Math.max(0,Math.min(.999,item.u));const pathPt=path.getPointAt(u);let toPath=pathPt.clone().sub(center).setY(0);if(toPath.lengthSq()<1e-6){const tt=path.getTangentAt(u).setY(0).normalize();toPath.set(-tt.z,0,tt.x).multiplyScalar(-(item.sd||1));}toPath.normalize();const span=H+0.72,fov=(camera.fov||50)*Math.PI/180,fill=isPhone()?0.50:0.58;const dist=Math.max(2.8,Math.min(6.4,(span/2)/Math.tan(fov/2)/fill));const p=center.clone().addScaledVector(toPath,dist);p.y=center.y+(isPhone()?0.12:0.22);const tgt=center.clone();tgt.y=center.y-0.18;return{p,t:tgt,center,H,Wd,dist,fg:f.fg,k:item.k,file:ph.f,cap:ph.cap,capEn:ph.capEn,sd:item.sd,u:item.u,side:item.sd>=0?'right':'left'};}
+function buildTourPlan(s){const{right,left,all}=tourOrder(s);const stops=[];const en=tourGateView(s,1);en.kind='enter';stops.push(en);for(const it of all){const v=tourViewOf(it);v.kind='work';stops.push(v);}const ex=tourGateView(s,-1);ex.kind='exit';stops.push(ex);return{n:s.n,photos:s.photos.length,nRight:right.length,nLeft:left.length,stops,keys:all.map(it=>it.k),files:all.map(it=>it.f.ph.f)};}
+function tourMoveDur(a,b){const d=a.p.distanceTo(b.p);return Math.max(400,Math.min(1160,230+d*81))*TOUR_T*tourTestScale();}
+function measureTourStop(st){if(st.kind!=='work')return null;const c=st.center.clone().project(camera);const top=st.fg.localToWorld(new THREE.Vector3(0,1.9+st.H/2,0)).project(camera);const bot=st.fg.localToWorld(new THREE.Vector3(0,1.9-st.H/2,0)).project(camera);const ndcH=Math.abs(top.y-bot.y)/2;const look=st.t.clone().sub(camera.position).normalize();const toW=st.center.clone().sub(camera.position).normalize();const align=look.dot(toW);const inFront=c.z>=-1&&c.z<=1;const ok=inFront&&Math.abs(c.x)<0.55&&ndcH>=(isPhone()?0.22:0.28)&&align>0.9;return{k:st.k,file:st.file,cap:st.cap,side:st.side,nx:+c.x.toFixed(3),ny:+c.y.toFixed(3),nz:+c.z.toFixed(3),ndcH:+ndcH.toFixed(3),align:+align.toFixed(3),inFront,ok};}
+function inspectTour(s){const plan=buildTourPlan(s);const prevP=camera.position.clone(),prevT=controls.target.clone();const results=[];for(const st of plan.stops){if(st.kind!=='work')continue;camera.position.copy(st.p);controls.target.copy(st.t);camera.lookAt(st.t);camera.updateMatrixWorld();renderer.render(street,camera);results.push(measureTourStop(st));}camera.position.copy(prevP);controls.target.copy(prevT);camera.lookAt(prevT);const missing=s.photos.map((ph,k)=>k).filter(k=>!plan.keys.includes(k));return{n:s.n,photos:s.photos.length,planned:plan.keys.length,nRight:plan.nRight,nLeft:plan.nLeft,missing,allPlanned:missing.length===0,allFaced:results.every(r=>r.ok),fail:results.filter(r=>!r.ok),results,plan};}
+function tourStartMove(R,stop){R.phase='move';R.phaseStart=performance.now();R.p0=camera.position.clone();R.t0=controls.target.clone();R.p1=stop.p.clone();R.t1=stop.t.clone();R.moveDur=tourMoveDur({p:R.p0},{p:R.p1});}
+function tourVisit(s,done){ensureTextures(ST.indexOf(s));const plan=buildTourPlan(s);window.__tourPlan=plan;window.__tourLog=[];tourRide={plan,stops:plan.stops,i:0,done,phase:'move'};tourStartMove(tourRide,plan.stops[0]);controls.enabled=false;}
+function stepTourRide(){if(!tourRide)return;const R=tourRide,now=performance.now();if(R.phase==='move'){const k=Math.min(1,(now-R.phaseStart)/R.moveDur);const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;camera.position.lerpVectors(R.p0,R.p1,e);controls.target.lerpVectors(R.t0,R.t1,e);camera.lookAt(controls.target);if(k>=1){camera.position.copy(R.p1);controls.target.copy(R.t1);camera.lookAt(controls.target);const st=R.stops[R.i];if(st.kind==='work'){renderer.render(street,camera);(window.__tourLog||(window.__tourLog=[])).push(measureTourStop(st));if(window.__tourOnStop)window.__tourOnStop(st,window.__tourLog[window.__tourLog.length-1]);}R.phase='dwell';R.phaseStart=now;R.dwellDur=(st.kind==='work'?1000:240)*TOUR_T*tourTestScale();}}else if(now-R.phaseStart>=R.dwellDur){R.i++;if(R.i>=R.stops.length){const d=R.done;tourRide=null;controls.enabled=true;d&&d();return;}tourStartMove(R,R.stops[R.i]);}}
 // ================= nav =================
 function setFilter(f,move=true){filter=f;ST.forEach(s=>s.obj.visible=f==='all'||s.trip===f);routes.forEach(r=>r.tube.visible=f==='all'||r.trip===f);stars.forEach(st=>st.m.visible=st.r.tube.visible);if(move)flyTo(viewEurope(f),1400);}
 document.querySelectorAll('#views [data-v]').forEach(b=>b.onclick=()=>{stopTour();const v=b.dataset.v;
@@ -335,14 +347,14 @@ document.querySelectorAll('#views [data-v]').forEach(b=>b.onclick=()=>{stopTour(
   setNav();});
 function step(d){stopTour();const i=cur?ST.indexOf(cur):(d>0?-1:0);const s=ST[(i+d+NS)%NS];select(s);}
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
-// tour: map fly-to -> street walk, station by station（導覽時間全部 ×3，速度 1/3；上一站／下一站與手動走不改）
+// tour: 地圖飛到該站 → 石板路從右邊進入、依作品位置繞一圈從左邊出來、每件正對停留；時間 ×3 再慢 15%；上一站／下一站與手動走不改
 let touring=false,tourTimer=null;const tourB=$('#tour');
-function stopTour(){if(!touring)return;touring=false;clearTimeout(tourTimer);tourB.setAttribute('aria-pressed','false');}
+function stopTour(){if(!touring&&!tourRide)return;touring=false;clearTimeout(tourTimer);tourRide=null;tourB.setAttribute('aria-pressed','false');if(mode==='street')controls.enabled=true;}
 function stopTourIfManual(){}
 function startTour(){touring=true;tourB.setAttribute('aria-pressed','true');setFilter('all',false);const i=cur?ST.indexOf(cur):0;tourStation(cur?i:0);}
 function tourStation(i){if(!touring)return;const s=ST[i%NS];
   const goMap=()=>{cur=s;tab='intro';render();openPanel();const D=s.cl.m.length>1?(isPhone()?9:7):(isPhone()?11:9);
-    flyTo(viewAt(s.dir,D,0.78),3900,()=>{if(!touring)return;tourTimer=setTimeout(()=>{if(!touring)return;enterStreet(s,()=>{tourTimer=setTimeout(()=>{if(!touring)return;glide(s,()=>{if(!touring)return;tourTimer=setTimeout(()=>{if(!touring)return;exitStreet(s,()=>tourStation(i+1));},1800);});},1500);});},4800);});};
+    flyTo(viewAt(s.dir,D,0.78),Math.round(1300*TOUR_T),()=>{if(!touring)return;tourTimer=setTimeout(()=>{if(!touring)return;enterStreet(s,()=>{tourTimer=setTimeout(()=>{if(!touring)return;tourVisit(s,()=>{if(!touring)return;tourTimer=setTimeout(()=>{if(!touring)return;exitStreet(s,()=>tourStation(i+1));},Math.round(600*TOUR_T));});},Math.round(500*TOUR_T));});},Math.round(1600*TOUR_T));});};
   if(mode==='street')exitStreet(s,goMap);else goMap();}
 tourB.onclick=()=>{if(touring){stopTour();return;}startTour();};
 // picking
@@ -410,14 +422,14 @@ function loop(){const t=clock.getElapsedTime();
     for(const st of stars){st.m.scale.setScalar(THREE.MathUtils.clamp(camera.position.distanceTo(st.m.position)/16,0.2,1));const u=(t*0.12/Math.max(0.6,st.r.len/6)+st.o)%1;st.r.cu.getPointAt(u,st.m.position);st.m.rotation.y=t*2;}
     flightCurve.getPointAt((t*0.08)%1,plane.position);plane.rotation.y=t;
     renderer.render(scene,camera);placeLabels();}
-  else{stepWalk();if(controls.enabled)controls.update();ST.forEach(s=>{});renderer.render(street,camera);}
+  else{stepWalk();stepTourRide();if(controls.enabled)controls.update();ST.forEach(s=>{});renderer.render(street,camera);}
   requestAnimationFrame(loop);}
 setControls('globe');
 camera.position.copy(C).addScaledVector(TW,R*(isPhone()?3.6:2.4));controls.target.copy(C);camera.lookAt(C);
 setFilter('all',false);showHome();setNav();if(isPhone()){panel.classList.add('folded');$('#fold').textContent='▴';}loop();
 setTimeout(()=>$('#loading').classList.add('done'),150);
 const qs=new URLSearchParams(location.search);
-if(qs.get("debug"))window.__st={camera,controls,path,PL,ST,street,THREE,SC,SCU};
+if(qs.get("debug"))window.__st={camera,controls,path,PL,ST,street,THREE,SC,SCU,TOUR_T,buildTourPlan,inspectTour,tourVisit,tourOrder,measureTourStop};
 window.__ready=true;
 if(qs.get('s')){const s=ST.find(x=>x.n==qs.get('s'));if(s){viewName='europe';setNav();setTimeout(()=>select(s,{done:s.v3&&qs.get('walk')!=='0'?()=>setTimeout(()=>enterStreet(s),500):null}),200);}}
 else setTimeout(()=>{if(!fly&&!cur){viewName='europe';setNav();flyTo(viewEurope(),2600);}},1300);
