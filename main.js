@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {buildAthens} from './athens.js?v=3.20';
-import {buildSyntagma,synRoute} from './syntagma.js?v=3.20';
-import {buildScene} from './scene.js?v=3.20';
-const V='3.20';const PAGEV='11';// V=資源快取版本；PAGEV=對外網址版本
+import {buildAthens} from './athens.js?v=3.21';
+import {buildSyntagma,synRoute} from './syntagma.js?v=3.21';
+import {buildScene} from './scene.js?v=3.21';
+const V='3.21';const PAGEV='12';// V=資源快取版本；PAGEV=對外網址版本
 const $=s=>document.querySelector(s);
 const isPhone=()=>innerWidth<=760;
 const [GEO,DATA,SYND,RTS]=await Promise.all([fetch('data/geo.json?v='+V).then(r=>r.json()),fetch('data/stations.json?v='+V).then(r=>r.json()),fetch('data/syntagma.json?v='+V).then(r=>r.json()).catch(()=>null),fetch('data/routes.json?v='+V).then(r=>r.json()).catch(()=>({}))]);
@@ -222,7 +222,7 @@ ST.forEach((s,i)=>{const grp=new THREE.Group();street.add(grp);s.sg=grp;s.su=uAt
     const frame=new THREE.Mesh(new THREE.BoxGeometry(Wd+0.22,H+0.22,0.08),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.5}));frame.position.y=1.9;frame.castShadow=true;fg.add(frame);
     const pic=new THREE.Mesh(new THREE.PlaneGeometry(Wd,H),new THREE.MeshBasicMaterial({color:0xeef7e3}));pic.position.set(0,1.9,0.05);fg.add(pic);
     if(!(pl&&pl.wall)){const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.0,6),stickM);leg.position.y=0.5;fg.add(leg);}
-    const capT=canvasTex(640,190,(g,w,h)=>{rr(g,6,6,w-12,h-12,36);g.fillStyle='#fff';g.fill();g.lineWidth=8;g.strokeStyle=CCs[s.iso];g.stroke();g.fillStyle='#1F3A1B';g.font=`800 42px ${FONT}`;g.textAlign='center';g.fillText(ph.cap,w/2,62,w-40);g.font=`700 30px ${FONT}`;g.fillStyle='#2F7D3A';g.fillText(ph.capEn||'',w/2,108,w-40);g.font=`700 28px ${FONT}`;g.fillStyle='#3F7F5A';g.fillText(ph.day,w/2,150);});
+    const capT=canvasTex(640,190,(g,w,h)=>{rr(g,6,6,w-12,h-12,36);g.fillStyle='#fff';g.fill();g.lineWidth=8;g.strokeStyle=CCs[s.iso];g.stroke();g.fillStyle='#1F3A1B';g.font=`800 42px ${FONT}`;g.textAlign='center';g.fillText((ph.important?'★ ':'')+ph.cap,w/2,62,w-40);g.font=`700 30px ${FONT}`;g.fillStyle='#2F7D3A';g.fillText(ph.capEn||'',w/2,108,w-40);g.font=`700 28px ${FONT}`;g.fillStyle='#3F7F5A';g.fillText(ph.day,w/2,150);});
     const cap=new THREE.Mesh(new THREE.PlaneGeometry(1.9*Math.max(.8,sc),0.564*Math.max(.8,sc)),new THREE.MeshBasicMaterial({map:capT,transparent:true}));cap.position.set(0,1.9-H/2-0.42,0.06);fg.add(cap);
     pic.userData={st:s,k};frame.userData={st:s,k};streetPick.push(pic,frame);s.frames.push({pic,fg,ph,loaded:false});});
 });
@@ -311,7 +311,7 @@ function bindLink(s){const c=body.querySelector('#slink');if(!c)return;const u=s
   c.querySelector('[data-copy]').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(u);ok=true;}catch(e){try{inp.select();ok=document.execCommand('copy');}catch(e2){}}msg.textContent=ok?'已複製，可以貼給朋友了 Copied, ready to paste':'請長按上方網址複製 Long-press the URL above to copy';};
   const sh=c.querySelector('[data-share]');if(sh)sh.onclick=()=>navigator.share({title:`${pad(s.n)} ${s.zh} ${s.en}｜石板路上的足跡 3D Footprints on Cobblestones`,text:`參訪日期 Visited ${s.date}`,url:u}).catch(()=>{});}
 function showLink(s){cur=s;tab='intro';openPanel();render();const c=body.querySelector('#slink');if(c){body.scrollTop+=c.getBoundingClientRect().top-body.getBoundingClientRect().top-8;c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1600);}}
-const fig=(p,i,k,wide)=>`<figure class="${wide?'wide':''}" data-k="${k}" data-i="${i}"><img loading="lazy" src="${p.t}?v=${V}" alt="${esc(p.cap)} ${esc(p.capEn||'')}"><figcaption>${esc(p.cap)}${p.capEn?`<span class="en">${esc(p.capEn)}</span>`:''}${p.day?`<small> ・${p.day}</small>`:''}</figcaption></figure>`;
+const fig=(p,i,k,wide)=>`<figure class="${wide?'wide':''}${p.important?' important':''}" data-k="${k}" data-i="${i}"><img loading="lazy" src="${p.t}?v=${V}" alt="${esc(p.cap)} ${esc(p.capEn||'')}"><figcaption>${p.important?'<b class="imp">★ 重要照片</b> ':''}${esc(p.cap)}${p.capEn?`<span class="en">${esc(p.capEn)}</span>`:''}${p.day?`<small> ・${p.day}</small>`:''}</figcaption></figure>`;
 function foldPanel(f){panel.classList.toggle('folded',f);$('#fold').textContent=f?'展開 ▴':'收合 ▾';$('#fold').setAttribute('aria-expanded',String(!f));}
 function openPanel(){foldPanel(false);}
 function select(s,opts={}){cur=s;tab='intro';$('#hint').style.display='none';if(!opts.keepPanel&&!isPhone())openPanel();if(isPhone())foldPanel(true);render();

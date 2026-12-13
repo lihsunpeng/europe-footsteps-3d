@@ -196,3 +196,6 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
   #zoom{right:calc(8px + var(--sar));bottom:auto;top:calc(178px + var(--sat))}
   .lab.cl{font-size:12.5px;padding:3px 11px}
 }
+/* v3.21 重要照片：深墨綠強調框＋星標 */
+#body figure.important{border:2px solid #1f4d3a;box-shadow:0 2px 10px rgba(31,77,58,.25)}
+#body figure .imp{color:#1f4d3a}
