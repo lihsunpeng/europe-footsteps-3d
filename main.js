@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {buildAthens} from './athens.js?v=3.17';
-import {buildSyntagma,synRoute} from './syntagma.js?v=3.17';
-import {buildScene} from './scene.js?v=3.17';
-const V='3.17';const PAGEV='8';// V=資源快取版本；PAGEV=對外網址版本
+import {buildAthens} from './athens.js?v=3.18';
+import {buildSyntagma,synRoute} from './syntagma.js?v=3.18';
+import {buildScene} from './scene.js?v=3.18';
+const V='3.18';const PAGEV='9';// V=資源快取版本；PAGEV=對外網址版本
 const $=s=>document.querySelector(s);
 const isPhone=()=>innerWidth<=760;
 const [GEO,DATA,SYND,RTS]=await Promise.all([fetch('data/geo.json?v='+V).then(r=>r.json()),fetch('data/stations.json?v='+V).then(r=>r.json()),fetch('data/syntagma.json?v='+V).then(r=>r.json()).catch(()=>null),fetch('data/routes.json?v='+V).then(r=>r.json()).catch(()=>({}))]);
@@ -83,7 +83,7 @@ function textSprite(txt,col,size=64){const c=document.createElement('canvas');co
  const w=Math.ceil(g.measureText(txt).width)+28;c.width=w;c.height=size+28;g.font=f;g.lineWidth=12;g.strokeStyle='#fff';g.lineJoin='round';g.strokeText(txt,14,size+4);g.fillStyle=col;g.fillText(txt,14,size+4);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false,transparent:true}));s.scale.set(w/c.height,1,1);return s;}
 const ctrySprites=[];
-for(const [t,col,lo,la] of [['希臘 Greece','#2F7D3A',22.2,39.6],['土耳其 Türkiye','#c96a2e',34.5,39.0],['義大利 Italy','#C8553D',13.0,42.6],['波蘭 Poland','#3D6F9A',19.3,52.3]]){
+for(const [t,col,lo,la] of [['希臘 Greece','#2F7D3A',22.2,39.6],['土耳其 Türkiye','#c96a2e',34.5,39.0],['義大利 Italy','#C8553D',13.0,42.6],['波蘭 Poland','#B96A1E',19.3,52.3]]){
   const s=textSprite(t,col);s.position.copy(surf(dirLL(lo,la),0.9));s.scale.multiplyScalar(0.8);s.renderOrder=2;scene.add(s);ctrySprites.push(s);}
 
 // ================= stations =================
@@ -237,9 +237,9 @@ function viewAt(dir,D,tilt=0.72,shift=true){const f=frame(dir);const T=surf(dir,
 function viewEurope(f='all'){const L=f==='all'?ST:ST.filter(s=>s.trip===f);const xs=L.map(s=>s.base[0]),ys=L.map(s=>s.base[1]);
   const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;const span=Math.max(Math.max(...xs)-Math.min(...xs),(Math.max(...ys)-Math.min(...ys))*(isPhone()?1.6:1));
   return viewAt(dirPlanar(cx,cy),span*(isPhone()?1.55:1.25)+6,0.62);}
-function flyTo(v,dur=1600,done){const p0=camera.position.clone().sub(C),p1=v.p.clone().sub(C);const t0=controls.target.clone();
+function flyTo(v,dur=1600,done,exact){const p0=camera.position.clone().sub(C),p1=v.p.clone().sub(C);const t0=controls.target.clone();
   const ang=p0.angleTo(p1);const hop=Math.min(R*1.2,ang*R*0.9);
-  fly={s:performance.now(),dur:dur*(1+Math.min(1.2,ang*1.5)),p0,p1,t0,t1:v.t.clone(),hop,v,done};
+  fly={s:performance.now(),dur:exact?dur:dur*(1+Math.min(1.2,ang*1.5)),p0,p1,t0,t1:v.t.clone(),hop,v,done};
   controls.enabled=false;}
 function stepFly(){if(!fly)return;const k=Math.min(1,(performance.now()-fly.s)/fly.dur);const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
   const r0=fly.p0.length(),r1=fly.p1.length();const d0=fly.p0.clone().normalize(),d1=fly.p1.clone().normalize();
@@ -254,10 +254,11 @@ controls.addEventListener('start',()=>{if(fly){fly=null;controls.enabled=true;}s
 // ================= panel =================
 let cur=null,filter='all',tab='intro';
 const panel=$('#panel'),phead=$('#phead'),tabs=$('#tabs'),body=$('#body');
-function stationHead(s){return `<span class="no" style="background:${CCs[s.iso]}">${pad(s.n)} / 25</span><span class="ct">${s.country} ${s.countryEn}</span>
-<h2>${esc(s.zh)}</h2><div class="en">${esc(s.en)}</div><div class="date">參訪日期 Visited ${s.date}</div>`;}
+const BASE_NOTE={13:'以華沙為基地一日往返 Day trips based in Warsaw',14:'以華沙為基地一日往返 Day trip from Warsaw',15:'以華沙為基地一日往返 Day trip from Warsaw',16:'以華沙為基地一日往返 Day trip from Warsaw'};
+function stationHead(s){const peek=esc((s.zhText||'').split('。')[0]+'。');return `<span class="no" style="background:${CCs[s.iso]}">${pad(s.n)} / 25</span><span class="ct">${s.country} ${s.countryEn}</span>
+<h2>${esc(s.zh)}</h2><div class="en">${esc(s.en)}</div><div class="date">參訪日期 Visited ${s.date}${BASE_NOTE[s.n]?`<span class="basenote">・${BASE_NOTE[s.n]}</span>`:''}</div><div class="peek">${peek}</div>`;}
 function showHome(){cur=null;phead.innerHTML=`<span class="no">2026-10-13</span><span class="ct">雲科大演講 YunTech Lecture</span><h2>${DATA.title}</h2><div class="en">${DATA.titleEn}</div>`;tabs.innerHTML='';
-  const it=s=>`<button data-n="${s.n}"><span class="n" style="background:${CCs[s.iso]}">${pad(s.n)}</span><span class="tt">${esc(s.zh)}<small class="en">${esc(s.en)}</small><small>${s.country} ${s.countryEn}</small></span><span class="dd">${s.date}</span></button>`;
+  const it=s=>`<button data-n="${s.n}"><span class="n" style="background:${CCs[s.iso]}">${pad(s.n)}</span><span class="tt">${esc(s.zh)}<small class="en">${esc(s.en)}</small><small>${s.country} ${s.countryEn}</small></span><span class="dd">${s.date}${s.n===13?'<small class="basenote">以華沙為基地一日往返</small>':''}</span></button>`;
   body.innerHTML=`<p>2026 年冬天從雅典出發，搭郵輪走過土耳其與南義；夏天再到伊斯坦堡與波蘭，一共 25 站。像 Google Earth 一樣拖曳地球、點站點飛過去，再「走進石板路」一站一站看照片。</p><p class="entext">In winter 2026 we set out from Athens and cruised through Türkiye and southern Italy; in summer we went on to Istanbul and Poland: 25 stops in all. Drag the globe like Google Earth, tap a pin to fly there, then walk the cobblestones stop by stop to see the photos.</p>
   <div class="cta"><button data-go="tour">▶ 開始導覽（飛行＋石板路）<small>Start the tour (flight + walk)</small></button><button data-go="street">🚶 從第 1 站走石板路<small>Walk from stop 1</small></button></div>
   <h3>❄️ 冬・地中海 Winter · Mediterranean 2026-01-22～02-15</h3><div class="list">${ST.filter(s=>s.trip==='t1').map(it).join('')}</div>
@@ -271,7 +272,7 @@ function render(){const s=cur;if(!s)return showHome();phead.innerHTML=stationHea
   tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.t==='home'){tab='intro';showHome();return;}tab=b.dataset.t;render();});
   let h='';
   if(tab==='intro'){h=`<div class="cta">${mode==='map'?`<button data-go="street">🚶 走進石板路<small>Walk the cobblestones</small></button>`:`<button data-go="map">🌍 回地圖看這站<small>Back to the map</small></button>`}</div>
-    <p>${esc(s.zhText)}</p><div class="grid">${s.photos.slice(0,4).map((p,i)=>fig(p,i,'photos')).join('')}</div>
+    <p>${esc(s.zhText)}</p>${s.n===2?cruisePorts():''}<div class="grid">${s.photos.slice(0,4).map((p,i)=>fig(p,i,'photos')).join('')}</div>
     <h4 class="enh">English（演講原文）</h4><p class="entext">${esc(s.enText)}</p>`;}
   else if(tab==='photos')h=`<div class="grid">${s.photos.map((p,i)=>fig(p,i,'photos')).join('')}</div>`;
   else h=`<div class="grid">${s.arts.map((p,i)=>fig(p,i,'arts',true)).join('')}</div>`;
@@ -279,6 +280,8 @@ function render(){const s=cur;if(!s)return showHome();phead.innerHTML=stationHea
   body.innerHTML=h;body.scrollTop=0;bindLink(s);
   body.querySelectorAll('figure').forEach(f=>f.onclick=()=>openLB(f.dataset.k,+f.dataset.i));
   const g=body.querySelector('[data-go=street]');if(g)g.onclick=()=>enterStreet(s);const m=body.querySelector('[data-go=map]');if(m)m.onclick=()=>exitStreet(s);}
+function cruisePorts(){const P=[['2026-01-26','比雷埃夫斯（雅典）登船','Piraeus (Athens) · embark',ST[1].photos[7]],['2026-01-27','伊茲密爾（以弗所）','Izmir (Ephesus)',ST[2].photos[0]],['2026-01-28','伊斯坦堡','Istanbul',ST[3].photos[0]],['2026-01-29','海上巡航','At sea',ST[1].photos[11]],['2026-01-30','科孚島','Corfu',ST[4].photos[0]],['2026-01-31','巴里（阿爾貝羅貝洛）','Bari (Alberobello)',ST[5].photos[0]],['2026-02-01','海上巡航','At sea',ST[1].photos[15]],['2026-02-02','返抵比雷埃夫斯下船','Piraeus · disembark',ST[1].photos[19]]];
+  return `<h4 class="enh">🚢 停靠港 Ports of call</h4><div class="ports">${P.map(([d,zh,en,p])=>`<figure><img loading="lazy" src="${p.t}?v=${V}" alt="${esc(zh)} ${esc(en)}"><figcaption><b>${d}</b> ${zh}<span class="en">${en}</span><small>照片：${esc(p.cap)}（彭立勛攝）</small></figcaption></figure>`).join('')}</div>`;}
 function stationURL(s){return location.origin+location.pathname+'?v='+PAGEV+'&s='+s.n;}
 function linkCard(s){const u=stationURL(s);return `<section class="slink" id="slink"><div class="sl-h">🔗 本站專屬連結 Link to this stop</div>
   <div class="sl-t"><b style="background:${CCs[s.iso]}">${pad(s.n)}</b>${esc(s.zh)}<small class="en">${esc(s.en)}</small></div><div class="sl-d">參訪日期 Visited ${s.date}・照片 ${s.photos.length} 張 photos</div>
@@ -290,8 +293,9 @@ function bindLink(s){const c=body.querySelector('#slink');if(!c)return;const u=s
   const sh=c.querySelector('[data-share]');if(sh)sh.onclick=()=>navigator.share({title:`${pad(s.n)} ${s.zh} ${s.en}｜石板路上的足跡 3D Footprints on Cobblestones`,text:`參訪日期 Visited ${s.date}`,url:u}).catch(()=>{});}
 function showLink(s){cur=s;tab='intro';openPanel();render();const c=body.querySelector('#slink');if(c){body.scrollTop+=c.getBoundingClientRect().top-body.getBoundingClientRect().top-8;c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1600);}}
 const fig=(p,i,k,wide)=>`<figure class="${wide?'wide':''}" data-k="${k}" data-i="${i}"><img loading="lazy" src="${p.t}?v=${V}" alt="${esc(p.cap)} ${esc(p.capEn||'')}"><figcaption>${esc(p.cap)}${p.capEn?`<span class="en">${esc(p.capEn)}</span>`:''}${p.day?`<small> ・${p.day}</small>`:''}</figcaption></figure>`;
-function openPanel(){panel.classList.remove('folded');$('#fold').textContent='▾';}
-function select(s,opts={}){cur=s;tab='intro';$('#hint').style.display='none';if(!opts.keepPanel)openPanel();render();
+function foldPanel(f){panel.classList.toggle('folded',f);$('#fold').textContent=f?'展開 ▴':'收合 ▾';$('#fold').setAttribute('aria-expanded',String(!f));}
+function openPanel(){foldPanel(false);}
+function select(s,opts={}){cur=s;tab='intro';$('#hint').style.display='none';if(!opts.keepPanel&&!isPhone())openPanel();if(isPhone())foldPanel(true);render();
   if(!opts.fromTour)stopTour();
   if(mode==='map'){const D=s.cl.m.length>1?(isPhone()?9:7):(isPhone()?11:9);flyTo(viewAt(s.dir,D,0.78),1400,opts.done);}else walkTo(s,opts.done);}
 // lightbox
@@ -300,11 +304,14 @@ function openLB(k,i){lbL=k==='arts'?cur.arts:cur.photos;lbI=i;lb.hidden=false;sh
 function showLB(){const p=lbL[lbI];$('#lbimg').src=p.f+'?v='+V;$('#lbt').textContent=`${pad(cur.n)} ${cur.short} ${cur.shortEn}｜參訪日期 Visited ${cur.date}（${lbI+1}/${lbL.length}）`;$('#lbcap').textContent=p.cap+(p.capEn?' / '+p.capEn:'')+(p.day?`　・拍攝 Taken ${p.day}`:'');}
 $('#lbclose').onclick=()=>{lb.hidden=true;};$('#lbp').onclick=()=>{lbI=(lbI-1+lbL.length)%lbL.length;showLB();};$('#lbn').onclick=()=>{lbI=(lbI+1)%lbL.length;showLB();};
 addEventListener('keydown',e=>{if(lb.hidden)return;if(e.key==='Escape')lb.hidden=true;if(e.key==='ArrowLeft')$('#lbp').click();if(e.key==='ArrowRight')$('#lbn').click();});
-$('#fold').onclick=()=>{panel.classList.toggle('folded');$('#fold').textContent=panel.classList.contains('folded')?'▴':'▾';};
+$('#fold').onclick=e=>{e.stopPropagation();foldPanel(!panel.classList.contains('folded'));};
+phead.addEventListener('click',()=>{if(isPhone())foldPanel(!panel.classList.contains('folded'));});
+let _ty=null;panel.addEventListener('touchstart',e=>{_ty=e.touches[0].clientY;},{passive:true});panel.addEventListener('touchend',e=>{if(_ty==null||!isPhone())return;const dy=e.changedTouches[0].clientY-_ty;if(Math.abs(dy)>48&&body.scrollTop<=0)foldPanel(dy>0);_ty=null;},{passive:true});
 
 // ================= modes =================
 const fader=$('#fade');
-const TOUR_T=3*1.15;// 導覽專用：先前 ×3，再慢 15%（手動走與上下站不套用）
+const TOUR_T=3*1.15;
+function tourToast(t){const el=$('#tourtoast');if(!el)return;el.textContent=t||'';el.classList.toggle('on',!!t);}// 導覽專用：先前 ×3，再慢 15%（手動走與上下站不套用）
 function fade(cb,ms){const t=ms==null?380:ms;fader.classList.add('on');setTimeout(()=>{cb();setTimeout(()=>fader.classList.remove('on'),60);},t);}
 function setNav(){document.querySelectorAll('#views [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===(mode==='street'?'street':viewName)));}
 let viewName='europe';
@@ -313,9 +320,9 @@ let BACK=10/PL,AHEAD=9/PL,CH=3.0,TH=1.6;function streetCfg(){if(isPhone()){BACK=
   return {p:g.clone().addScaledVector(tg,-bk*PL).setY(CH),t:g.clone().addScaledVector(tg,ah*PL).setY(TH)};}
 function enterStreet(s,done){fade(()=>{mode='street';camera.fov=isPhone()?68:50;camera.updateProjectionMatrix();viewName='street';cur=s;const v=streetView(s);camera.position.copy(v.p);controls.target.copy(v.t);
   controls.minDistance=1.5;controls.maxDistance=30;controls.maxPolarAngle=Math.PI*0.49;controls.enablePan=false;ensureTextures(ST.indexOf(s));labWrap.style.display='none';
-  $('#hint').style.display='none';setNav();render();if(isPhone()){panel.classList.add('folded');$('#fold').textContent='▴';}done&&done();},touring?Math.round(380*TOUR_T):380);}
+  $('#hint').style.display='none';setNav();render();if(isPhone())foldPanel(true);done&&done();},touring?600:380);}
 function exitStreet(s,done){fade(()=>{mode='map';camera.fov=42;camera.updateProjectionMatrix();viewName='europe';labWrap.style.display='';const D=s&&s.cl.m.length>1?(isPhone()?9:7):(isPhone()?11:9);
-  const v=s?viewAt(s.dir,D,0.78):viewEurope();camera.position.copy(v.p);controls.target.copy(v.t);camera.lookAt(v.t);setControls('local');setNav();render();done&&done();},touring?Math.round(380*TOUR_T):380);}
+  const v=s?viewAt(s.dir,D,0.78):viewEurope();camera.position.copy(v.p);controls.target.copy(v.t);camera.lookAt(v.t);setControls('local');setNav();render();done&&done();},touring?600:380);}
 function walkTo(s,done){const i=ST.indexOf(s);ensureTextures(i);const v=streetView(s);
   walk={s:performance.now(),dur:2600,p0:camera.position.clone(),t0:controls.target.clone(),u0:closestU(),u1:s.su,v,done};controls.enabled=false;}
 function closestU(){let best=0,bd=1e9;for(let i=0;i<=400;i++){const u=i/400;const d=path.getPointAt(u).distanceToSquared(controls.target);if(d<bd){bd=d;best=u;}}return Math.max(0,best-AHEAD);}
@@ -339,9 +346,9 @@ function tourStartMove(R,stop){R.phase='move';R.phaseStart=performance.now();R.p
 function tourVisit(s,done){ensureTextures(ST.indexOf(s));const plan=buildTourPlan(s);window.__tourPlan=plan;window.__tourLog=[];tourRide={plan,stops:plan.stops,i:0,done,phase:'move'};tourStartMove(tourRide,plan.stops[0]);controls.enabled=false;}
 function stepTourRide(){if(!tourRide)return;const R=tourRide,now=performance.now();if(R.phase==='move'){const k=Math.min(1,(now-R.phaseStart)/R.moveDur);const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;camera.position.lerpVectors(R.p0,R.p1,e);controls.target.lerpVectors(R.t0,R.t1,e);camera.lookAt(controls.target);if(k>=1){camera.position.copy(R.p1);controls.target.copy(R.t1);camera.lookAt(controls.target);const st=R.stops[R.i];if(st.kind==='work'){renderer.render(street,camera);(window.__tourLog||(window.__tourLog=[])).push(measureTourStop(st));if(window.__tourOnStop)window.__tourOnStop(st,window.__tourLog[window.__tourLog.length-1]);}R.phase='dwell';R.phaseStart=now;R.dwellDur=(st.kind==='work'?1000:240)*TOUR_T*tourTestScale();}}else if(now-R.phaseStart>=R.dwellDur){R.i++;if(R.i>=R.stops.length){const d=R.done;tourRide=null;controls.enabled=true;d&&d();return;}tourStartMove(R,R.stops[R.i]);}}
 // ================= nav =================
-function setFilter(f,move=true){filter=f;ST.forEach(s=>s.obj.visible=f==='all'||s.trip===f);routes.forEach(r=>r.tube.visible=f==='all'||r.trip===f);stars.forEach(st=>st.m.visible=st.r.tube.visible);if(move)flyTo(viewEurope(f),1400);}
+function setFilter(f,move=true){filter=f;ST.forEach(s=>s.obj.visible=f==='all'||s.trip===f);routes.forEach(r=>r.tube.visible=f==='all'||r.trip===f);stars.forEach(st=>st.m.visible=st.r.tube.visible);if(move)flyTo(viewEurope(f),2800,null,true);}
 document.querySelectorAll('#views [data-v]').forEach(b=>b.onclick=()=>{stopTour();const v=b.dataset.v;
-  if(v==='globe'){if(mode==='street')exitStreet(null,()=>{viewName='globe';flyTo(viewGlobe(dirLL(40,30),150),1600);setNav();});else{viewName='globe';flyTo(viewGlobe(dirLL(40,30),150),1600);}showHome();}
+  if(v==='globe'){if(mode==='street')exitStreet(null,()=>{viewName='globe';flyTo(viewGlobe(dirLL(20,42),150),3200,null,true);setNav();});else{viewName='globe';flyTo(viewGlobe(dirLL(20,42),150),3200,null,true);}showHome();}
   else if(v==='europe'){if(mode==='street')exitStreet(cur);else{viewName='europe';setFilter('all');showHome();}}
   else if(v==='street'){if(mode!=='street')enterStreet(cur||ST[0]);}
   setNav();});
@@ -349,12 +356,12 @@ function step(d){stopTour();const i=cur?ST.indexOf(cur):(d>0?-1:0);const s=ST[(i
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 // tour: 地圖飛到該站 → 石板路從右邊進入、依作品位置繞一圈從左邊出來、每件正對停留；時間 ×3 再慢 15%；上一站／下一站與手動走不改
 let touring=false,tourTimer=null;const tourB=$('#tour');
-function stopTour(){if(!touring&&!tourRide)return;touring=false;clearTimeout(tourTimer);tourRide=null;tourB.setAttribute('aria-pressed','false');if(mode==='street')controls.enabled=true;}
+function stopTour(){if(!touring&&!tourRide)return;touring=false;clearTimeout(tourTimer);tourRide=null;tourB.setAttribute('aria-pressed','false');tourToast('');if(mode==='street')controls.enabled=true;}
 function stopTourIfManual(){}
 function startTour(){touring=true;tourB.setAttribute('aria-pressed','true');setFilter('all',false);const i=cur?ST.indexOf(cur):0;tourStation(cur?i:0);}
 function tourStation(i){if(!touring)return;const s=ST[i%NS];
-  const goMap=()=>{cur=s;tab='intro';render();openPanel();const D=s.cl.m.length>1?(isPhone()?9:7):(isPhone()?11:9);
-    flyTo(viewAt(s.dir,D,0.78),Math.round(1300*TOUR_T),()=>{if(!touring)return;tourTimer=setTimeout(()=>{if(!touring)return;enterStreet(s,()=>{tourTimer=setTimeout(()=>{if(!touring)return;tourVisit(s,()=>{if(!touring)return;tourTimer=setTimeout(()=>{if(!touring)return;exitStreet(s,()=>tourStation(i+1));},Math.round(600*TOUR_T));});},Math.round(500*TOUR_T));});},Math.round(1600*TOUR_T));});};
+  const goMap=()=>{cur=s;tab='intro';render();if(isPhone())foldPanel(true);else openPanel();tourToast(`導覽中 Tour・第 ${pad(s.n)} / 25 站 ${s.short}・再點「導覽」停止`);const D=s.cl.m.length>1?(isPhone()?9:7):(isPhone()?11:9);
+    flyTo(viewAt(s.dir,D,0.78),2200,()=>{if(!touring)return;tourTimer=setTimeout(()=>{if(!touring)return;enterStreet(s,()=>{tourTimer=setTimeout(()=>{if(!touring)return;tourVisit(s,()=>{if(!touring)return;tourTimer=setTimeout(()=>{if(!touring)return;exitStreet(s,()=>tourStation(i+1));},500);});},400);});},1200);},true);};
   if(mode==='street')exitStreet(s,goMap);else goMap();}
 tourB.onclick=()=>{if(touring){stopTour();return;}startTour();};
 // picking
@@ -383,26 +390,26 @@ const SUBP=[];for(const s of ST)for(const q of (s.pins||[])){const dir=dirPlanar
   const d=document.createElement('div');d.className='lab sub';d.style.borderColor=CCs[s.iso];d.innerHTML=`<b style="color:${CCs[s.iso]}">${pad(s.n)}${q.tag||''}</b> <span class="nm">${q.zh} <i class="e">${q.en}</i></span>`;d.onclick=()=>select(s);labWrap.appendChild(d);
   SUBP.push({s,g,dir,lab:d,top:()=>g.localToWorld(new THREE.Vector3(0,1.15,0))});}
 for(const cl of clusters){if(cl.m.length<2)continue;const d=document.createElement('div');d.className='lab cl';
-  d.innerHTML=`<b>${cl.name}</b> ${cl.nameEn} · ${cl.m.length} 站 stops<span class="d">${cl.m.map(s=>pad(s.n)).join('・')}</span>`;d.onclick=()=>{stopTour();flyTo(viewAt(cl.dir,isPhone()?9:7,0.78),1300);};labWrap.appendChild(d);cl.lab=d;}
+  d.innerHTML=`<b>${cl.name}</b> ${cl.nameEn} ×${cl.m.length}<span class="d">${cl.m.length} 站 stops・${cl.m.map(s=>pad(s.n)).join('・')}・點開展開 Tap to expand</span>`;d.onclick=()=>{stopTour();flyTo(viewAt(cl.dir,isPhone()?9:7,0.78),1300);};labWrap.appendChild(d);cl.lab=d;}
 const twLab=document.createElement('div');twLab.className='lab tw';twLab.innerHTML='<b>台灣</b> 出發 ✈<span class="d">Departing from Taiwan</span>';labWrap.appendChild(twLab);
-const euLab=document.createElement('div');euLab.className='lab cl big';euLab.innerHTML='<b>歐洲足跡</b> Europe · 25 站 stops<span class="d">點我飛過去 Tap to fly there</span>';euLab.onclick=()=>{viewName='europe';flyTo(viewEurope(),1800);setNav();};labWrap.appendChild(euLab);
+const euLab=document.createElement('div');euLab.className='lab cl big';euLab.innerHTML='<b>歐洲足跡</b> Europe · 25 站 stops<span class="d">點我飛過去 Tap to fly there</span>';euLab.onclick=()=>{viewName='europe';flyTo(viewEurope(),3600,null,true);setNav();};labWrap.appendChild(euLab);
 const tmp=new THREE.Vector3(),camDir=new THREE.Vector3();
 function proj(v){tmp.copy(v).project(camera);if(tmp.z>1||Math.abs(tmp.x)>1.1||Math.abs(tmp.y)>1.1)return null;return [(tmp.x+1)/2*innerWidth,(1-tmp.y)/2*innerHeight];}
 function facing(dir){camDir.copy(camera.position).sub(C).normalize();return dir.dot(camDir)>0.25;}
 function place(el,xy,placed,force,avoid){if(!xy){el.classList.add('hide');return;}const w=el.offsetWidth,h=el.offsetHeight;
-  const cands=[[xy[0]-w/2,xy[1]-h-2],[xy[0]+6,xy[1]-h/2],[xy[0]-w-6,xy[1]-h/2],[xy[0]-w/2,xy[1]+14],[xy[0]+6,xy[1]+8],[xy[0]-w-6,xy[1]+8],[xy[0]-w/2,xy[1]-2*h-6],[xy[0]+6,xy[1]-h-10],[xy[0]-w-6,xy[1]-h-10]];
+  const cands=[[xy[0]-w/2,xy[1]-h-2],[xy[0]+6,xy[1]-h/2],[xy[0]-w-6,xy[1]-h/2],[xy[0]-w/2,xy[1]+14],[xy[0]+6,xy[1]+8],[xy[0]-w-6,xy[1]+8],[xy[0]-w/2,xy[1]-2*h-6],[xy[0]+6,xy[1]-h-10],[xy[0]-w-6,xy[1]-h-10],[xy[0]-w/2,xy[1]+h+18],[xy[0]+6,xy[1]+h+10],[xy[0]-w-6,xy[1]+h+10],[xy[0]-w/2,xy[1]-3*h-10],[xy[0]+14,xy[1]-2*h-8],[xy[0]-w-14,xy[1]-2*h-8]];
   const hit=b=>(placed.some(q=>!(b[2]<q[0]||b[0]>q[2]||b[3]<q[1]||b[1]>q[3]))||(avoid||[]).some(p=>p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]));
-  for(let [rx,ry] of (force?cands.slice(0,1):cands)){rx=Math.max(4,Math.min(innerWidth-w-4,rx));const b=[rx,ry,rx+w,ry+h];
+  for(let [rx,ry] of (force?cands.slice(0,1):cands)){rx=Math.max(4,Math.min(innerWidth-w-4,rx));ry=Math.max(4,Math.min(innerHeight-h-4,ry));const b=[rx,ry,rx+w,ry+h];
     if(!force&&(hit(b)||ry<0))continue;
     placed.push(b);el.classList.remove('hide');el.style.transform=`translate(${rx|0}px,${ry|0}px)`;return;}
   el.classList.add('hide');}
-function placeLabels(){if(mode!=='map')return;const placed=[];const alt=camera.position.distanceTo(C)-R;const far=alt>95;
+function placeLabels(){if(mode!=='map')return;const placed=[];for(const sel of ['#top','#panel','#zoom']){const r=$(sel)&&$(sel).getBoundingClientRect();if(r&&r.width)placed.push([r.left-2,r.top-2,r.right+2,r.bottom+2]);}const alt=camera.position.distanceTo(C)-R;const far=alt>95;
   const pins=[];for(const s of ST){if(!s.obj.visible)continue;const xy=proj(s.obj.userData.head.getWorldPosition(new THREE.Vector3()));if(xy)pins.push(xy);}for(const p of SUBP){if(!p.g.visible)continue;const xy=proj(p.top());if(xy)pins.push(xy);}
   place(twLab,far&&facing(TW)?proj(surf(TW,1.5)):null,placed,true,pins);
   place(euLab,far&&facing(dirLL(20,48))?proj(surf(dirLL(20,48),2)):null,placed,true,pins);
-  for(const cl of clusters){const d=camera.position.distanceTo(surf(cl.dir));cl.near=d<12;}
+  for(const cl of clusters){const d=camera.position.distanceTo(surf(cl.dir));cl.near=d<(isPhone()?10.5:12);}
   const pr=x=>(x===cur?4:0)+(x.cl.m.length>1&&x.cl.near?2:0);const order=[...ST].sort((a,b)=>pr(b)-pr(a)||a.n-b.n);
-  for(const s of order){const el=s.lab;el.classList.toggle('sel',s===cur);el.classList.toggle('compact',isPhone()&&s.cl.m.length>1&&s!==cur);
+  for(const s of order){const el=s.lab;el.classList.toggle('sel',s===cur);el.classList.toggle('compact',isPhone()&&s.cl.m.length>1&&s!==cur);el.classList.toggle('mini',isPhone()&&alt>16&&s!==cur);
     if(far||!s.obj.visible||!facing(s.dir)||(s.cl.m.length>1&&!s.cl.near&&s!==cur)){el.classList.add('hide');continue;}
     place(el,proj(s.top()),placed,s===cur,pins);}
   for(const p of SUBP){p.g.visible=p.s.obj.visible;p.lab.classList.toggle('sel',p.s===cur);if(far||!p.g.visible||!facing(p.dir)||camera.position.distanceTo(surf(p.dir))>14){p.lab.classList.add('hide');continue;}place(p.lab,proj(p.top()),placed,p.s===cur,pins);}
@@ -424,10 +431,13 @@ function loop(){const t=clock.getElapsedTime();
     renderer.render(scene,camera);placeLabels();}
   else{stepWalk();stepTourRide();if(controls.enabled)controls.update();ST.forEach(s=>{});renderer.render(street,camera);}
   requestAnimationFrame(loop);}
+document.querySelectorAll('#zoom button').forEach(b=>b.onclick=()=>{stopTour();const f=+b.dataset.z;const v=camera.position.clone().sub(controls.target);const L=Math.max(controls.minDistance||1.2,Math.min(controls.maxDistance||400,v.length()*f));camera.position.copy(controls.target).addScaledVector(v.normalize(),L);});
 setControls('globe');
 camera.position.copy(C).addScaledVector(TW,R*(isPhone()?3.6:2.4));controls.target.copy(C);camera.lookAt(C);
-setFilter('all',false);showHome();setNav();if(isPhone()){panel.classList.add('folded');$('#fold').textContent='▴';}loop();
+setFilter('all',false);showHome();setNav();if(isPhone())foldPanel(true);loop();
 setTimeout(()=>$('#loading').classList.add('done'),150);
+// 開場：亞洲段 2 秒內快速帶過，進入歐洲放慢一倍看清國家（飛行感保留）
+if(!new URLSearchParams(location.search).get('s'))setTimeout(()=>{if(mode!=='map'||cur)return;flyTo(viewGlobe(dirLL(72,34),190),1600,()=>{viewName='europe';setNav();flyTo(viewEurope(),5600,null,true);},true);},700);
 const qs=new URLSearchParams(location.search);
 if(qs.get("debug"))window.__st={camera,controls,path,PL,ST,street,THREE,SC,SCU,TOUR_T,buildTourPlan,inspectTour,tourVisit,tourOrder,measureTourStop};
 window.__ready=true;
