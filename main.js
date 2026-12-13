@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {buildAthens} from './athens.js?v=3.21';
-import {buildSyntagma,synRoute} from './syntagma.js?v=3.21';
-import {buildScene} from './scene.js?v=3.21';
-const V='3.21';const PAGEV='12';// V=資源快取版本；PAGEV=對外網址版本
+import {buildAthens} from './athens.js?v=3.22';
+import {buildSyntagma,synRoute} from './syntagma.js?v=3.22';
+import {buildScene} from './scene.js?v=3.22';
+const V='3.22';const PAGEV='13';// V=資源快取版本；PAGEV=對外網址版本
 const $=s=>document.querySelector(s);
 const isPhone=()=>innerWidth<=760;
 const [GEO,DATA,SYND,RTS]=await Promise.all([fetch('data/geo.json?v='+V).then(r=>r.json()),fetch('data/stations.json?v='+V).then(r=>r.json()),fetch('data/syntagma.json?v='+V).then(r=>r.json()).catch(()=>null),fetch('data/routes.json?v='+V).then(r=>r.json()).catch(()=>({}))]);
@@ -359,7 +359,24 @@ function tourTestScale(){return (window.__TOUR_TEST||new URLSearchParams(locatio
 function tourWorkItems(s){return s.frames.map((f,k)=>{const pl=s.syn&&s.syn.place?s.syn.place[k]:null;const u=pl?pl.a/PL:s.su+(1.6+k*1.15)/PL;const sd=pl&&pl.sd!=null?pl.sd:(k%2?1:-1);return{k,f,pl,u,sd};});}
 function tourOrder(s){const items=tourWorkItems(s);const right=items.filter(x=>x.sd>=0).sort((a,b)=>a.u-b.u||a.k-b.k);const left=items.filter(x=>x.sd<0).sort((a,b)=>b.u-a.u||a.k-b.k);return{right,left,all:[...right,...left]};}
 function tourGateView(s,side){const u=Math.max(0,Math.min(.999,s.su));const g=path.getPointAt(u),tg=path.getTangentAt(u).setY(0).normalize();const right=new THREE.Vector3(-tg.z,0,tg.x);return{p:g.clone().addScaledVector(tg,-2.2).addScaledVector(right,side*1.2).setY(1.8),t:g.clone().addScaledVector(tg,3.4).addScaledVector(right,side*0.25).setY(1.55)};}
-function tourViewOf(item){const f=item.f,ph=f.ph,sc=(item.pl&&item.pl.sc)||1;const ar=ph.w/ph.h,H=(ar>1?1.5:1.9)*sc,Wd=Math.min(2.6*sc,H*ar);const center=f.fg.localToWorld(new THREE.Vector3(0,1.9,0));const u=Math.max(0,Math.min(.999,item.u));const pathPt=path.getPointAt(u);let toPath=pathPt.clone().sub(center).setY(0);if(toPath.lengthSq()<1e-6){const tt=path.getTangentAt(u).setY(0).normalize();toPath.set(-tt.z,0,tt.x).multiplyScalar(-(item.sd||1));}toPath.normalize();const span=H+0.72,fov=(camera.fov||50)*Math.PI/180,fill=isPhone()?0.50:0.58;const dist=Math.max(2.8,Math.min(6.4,(span/2)/Math.tan(fov/2)/fill));let nrm=new THREE.Vector3(0,0,1).applyQuaternion(f.fg.getWorldQuaternion(new THREE.Quaternion())).setY(0);if(nrm.lengthSq()<1e-6||nrm.normalize().dot(toPath)<0.25)nrm=toPath;const p=center.clone().addScaledVector(nrm,dist);p.y=center.y+(isPhone()?0.12:0.22);const tgt=center.clone();tgt.y=center.y-0.18;if(!isPhone()){const dir=tgt.clone().sub(p).normalize();const rt=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();tgt.addScaledVector(rt,dist*Math.tan(fov/2)*(camera.aspect||1.6)*0.30);}return{p,t:tgt,center,H,Wd,dist,fg:f.fg,k:item.k,file:ph.f,cap:ph.cap,capEn:ph.capEn,sd:item.sd,u:item.u,side:item.sd>=0?'right':'left'};}
+function tourViewOf(item){const f=item.f,ph=f.ph,sc=(item.pl&&item.pl.sc)||1;const ar=ph.w/ph.h,H=(ar>1?1.5:1.9)*sc,Wd=Math.min(2.6*sc,H*ar);const center=f.fg.localToWorld(new THREE.Vector3(0,1.9,0));const u=Math.max(0,Math.min(.999,item.u));const pathPt=path.getPointAt(u);let toPath=pathPt.clone().sub(center).setY(0);if(toPath.lengthSq()<1e-6){const tt=path.getTangentAt(u).setY(0).normalize();toPath.set(-tt.z,0,tt.x).multiplyScalar(-(item.sd||1));}toPath.normalize();const span=H+0.72,fov=(camera.fov||50)*Math.PI/180,fill=isPhone()?0.50:0.58;const dist=Math.max(2.8,Math.min(6.4,(span/2)/Math.tan(fov/2)/fill));let nrm=new THREE.Vector3(0,0,1).applyQuaternion(f.fg.getWorldQuaternion(new THREE.Quaternion())).setY(0);if(nrm.lengthSq()<1e-6||nrm.normalize().dot(toPath)<0.25)nrm=toPath;let p=center.clone().addScaledVector(nrm,dist);p.y=center.y+(isPhone()?0.12:0.22);
+ // v3.22 避擋：原鏡頭若被相鄰畫框/閘門牌擋住，微調距離與橫移找無遮擋角度（無擋站點維持原位）
+ try{if(typeof street!=='undefined'&&street)street.updateMatrixWorld(true);const curS=ST.find(x=>x.frames&&x.frames.includes(f));
+  // 本站畫框＋場景建築/裝飾全納入（樹木另由 pruneTrees 修剪）；清單快取＋距離預篩，避免逐幅全場景射線
+  let blockers=[];
+  if(curS&&curS.sg){const cnt=curS.sg.children.length;
+   if(!curS._bm||curS._bm.cnt!==cnt){const ms=[];curS.sg.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const wp=o.getWorldPosition(new THREE.Vector3());const sc=o.getWorldScale(new THREE.Vector3());ms.push({o,wp,r:o.geometry.boundingSphere.radius*Math.max(sc.x,sc.y,sc.z)});}});curS._bm={cnt,ms};}
+   blockers=curS._bm.ms.filter(m=>m.wp.distanceTo(center)<dist+5+m.r).map(m=>m.o);}
+  if(typeof streetPick!=='undefined')for(const o of streetPick)if(o.userData&&(o.userData.link||(o.userData.st&&o.userData.k===undefined)))blockers.push(o);
+  const pts=[[0,1.9],[-Wd/2*0.8,1.9+H/2*0.8],[Wd/2*0.8,1.9+H/2*0.8],[-Wd/2*0.8,1.9-H/2*0.8],[Wd/2*0.8,1.9-H/2*0.8]].map(([lx,ly])=>f.fg.localToWorld(new THREE.Vector3(lx,ly,0.05)));
+  const tg=path.getTangentAt(u).setY(0).normalize();
+  const blockedCount=cp=>{let n=0;for(const tp of pts){const dir=tp.clone().sub(cp);const d=dir.length();dir.normalize();const rc=new THREE.Raycaster(cp,dir,0.1,d-0.25);rc.camera=camera;if(rc.intersectObjects(blockers,false).some(h=>{if(h.object.isInstancedMesh)return false;let o=h.object;while(o){if(o===f.fg)return false;o=o.parent;}return true;}))n++;}return n;};
+  let bestP=p,bestN=blockedCount(p);
+  if(bestN>0){outer:for(const scale of [1,0.88,0.76,0.64,0.52,0.42])for(const lat of [0,0.7,-0.7,1.4,-1.4,2.1,-2.1,2.8,-2.8]){
+    const cp=center.clone().addScaledVector(nrm,dist*scale).addScaledVector(tg,lat);cp.y=p.y;
+    const n=blockedCount(cp);if(n<bestN){bestN=n;bestP=cp;if(n===0)break outer;}}}
+  p=bestP;}catch(e){}
+ const tgt=center.clone();tgt.y=center.y-0.18;if(!isPhone()){const dir=tgt.clone().sub(p).normalize();const rt=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();tgt.addScaledVector(rt,dist*Math.tan(fov/2)*(camera.aspect||1.6)*0.30);}return{p,t:tgt,center,H,Wd,dist,fg:f.fg,k:item.k,file:ph.f,cap:ph.cap,capEn:ph.capEn,sd:item.sd,u:item.u,side:item.sd>=0?'right':'left'};}
 function pathView(u,sideOff,look){const uu=Math.max(0,Math.min(.999,u));const g=path.getPointAt(uu),tg=path.getTangentAt(uu).setY(0).normalize();const right=new THREE.Vector3(-tg.z,0,tg.x);
   return{p:g.clone().addScaledVector(right,sideOff).setY(1.8),t:g.clone().addScaledVector(tg,look).addScaledVector(right,sideOff*0.3).setY(1.55),u:uu};}
 function buildTourPlan(s){const{right,left,all}=tourOrder(s);const stops=[];
