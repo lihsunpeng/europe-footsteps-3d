@@ -3,7 +3,7 @@
 // 配色沿用 v44（#7DB8E8 #E8A04A #C8553D #E0A85C）。地標（郵輪、塞爾蘇斯圖書館、蛇柱、梅特蘭圓亭…）依實景參考照片簡化建模。
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {ionic,corinthian,doric,bake,paving,M,marble,pPink,pCoral,pRed,pOrange,pGold} from './athens.js?v=3.17';
+import {ionic,corinthian,doric,bake,paving,M,marble,pPink,pCoral,pRed,pOrange,pGold} from './athens.js?v=3.20';
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const inPoly=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))c=!c;}return c;};
 const shp=pts=>{const s=new THREE.Shape();pts.forEach(([x,z],i)=>i?s.lineTo(x,-z):s.moveTo(x,-z));return s;};
@@ -210,7 +210,7 @@ export function buildScene(ctx){const {D,R,off,path,PL,grp,canvasTex,rr,FONT,arc
   // 樹
   if(D.trees.length){const n=D.trees.length;const tr=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1,0.14,1.3,6),M(0xb98272),n),cr=new THREE.InstancedMesh(new THREE.SphereGeometry(0.85,10,8),M(0xffffff,{roughness:.7}),n);
     const m4=new THREE.Matrix4(),col=new THREE.Color();const TP=[0xa8d49a,0x9fcf8f,0xb6dca4,0xc9e6ae,0xa6d6a0];
-    D.trees.forEach(([x,z],i)=>{const s=0.8+rnd()*0.5;m4.makeScale(s,s,s).setPosition(x,0.65*s,z);tr.setMatrixAt(i,m4);m4.makeScale(s*1.1,s,s*1.1).setPosition(x,1.75*s,z);cr.setMatrixAt(i,m4);cr.setColorAt(i,col.setHex(TP[i%TP.length]));});
+    tr.userData.tree=1;cr.userData.tree=1;D.trees.forEach(([x,z],i)=>{const s=0.8+rnd()*0.5;m4.makeScale(s,s,s).setPosition(x,0.65*s,z);tr.setMatrixAt(i,m4);m4.makeScale(s*1.1,s,s*1.1).setPosition(x,1.75*s,z);cr.setMatrixAt(i,m4);cr.setColorAt(i,col.setHex(TP[i%TP.length]));});
     tr.castShadow=cr.castShadow=true;g.add(tr,cr);}
   // 噴泉、方尖碑、紀念柱、雕像
   for(const p of D.pois){const q=new THREE.Group();q.position.set(p.p[0],0,p.p[1]);g.add(q);

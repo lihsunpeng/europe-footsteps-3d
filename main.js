@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {buildAthens} from './athens.js?v=3.19';
-import {buildSyntagma,synRoute} from './syntagma.js?v=3.19';
-import {buildScene} from './scene.js?v=3.19';
-const V='3.19';const PAGEV='10';// V=資源快取版本；PAGEV=對外網址版本
+import {buildAthens} from './athens.js?v=3.20';
+import {buildSyntagma,synRoute} from './syntagma.js?v=3.20';
+import {buildScene} from './scene.js?v=3.20';
+const V='3.20';const PAGEV='11';// V=資源快取版本；PAGEV=對外網址版本
 const $=s=>document.querySelector(s);
 const isPhone=()=>innerWidth<=760;
 const [GEO,DATA,SYND,RTS]=await Promise.all([fetch('data/geo.json?v='+V).then(r=>r.json()),fetch('data/stations.json?v='+V).then(r=>r.json()),fetch('data/syntagma.json?v='+V).then(r=>r.json()).catch(()=>null),fetch('data/routes.json?v='+V).then(r=>r.json()).catch(()=>({}))]);
@@ -53,10 +53,12 @@ function llGrid(lon0,lon1,lat0,lat1,nx,ny,r){const pos=[],uv=[],idx=[];
   for(let j=0;j<=ny;j++){const lat=lat1-(lat1-lat0)*j/ny;for(let i=0;i<=nx;i++){const lon=lon0+(lon1-lon0)*i/nx;const d=dirLL(lon,lat);const p=C.clone().addScaledVector(d,r);pos.push(p.x,p.y,p.z);uv.push(i/nx,1-j/ny);}}
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;idx.push(a,c,b,b,c,d);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;}
-const [earthTex,euTex]=await Promise.all([loadTex('data/earth.webp?v='+V),loadTex('data/europe.webp?v='+V)]);
-const earth=new THREE.Mesh(llGrid(-180,180,-90,90,256,128,R),new THREE.MeshStandardMaterial({map:earthTex,roughness:.95}));earth.receiveShadow=true;scene.add(earth);
+// v3.20：地球/歐洲貼圖非同步載入，不擋開場飛行
+const earth=new THREE.Mesh(llGrid(-180,180,-90,90,256,128,R),new THREE.MeshStandardMaterial({color:0xbfe3c8,roughness:.95}));earth.receiveShadow=true;scene.add(earth);
 const T=GEO.europeTex;
-const euPatch=new THREE.Mesh(llGrid(T.lon0,T.lon1,T.lat0,T.lat1,180,90,R+0.02),new THREE.MeshStandardMaterial({map:euTex,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2}));euPatch.receiveShadow=true;scene.add(euPatch);
+const euPatch=new THREE.Mesh(llGrid(T.lon0,T.lon1,T.lat0,T.lat1,180,90,R+0.02),new THREE.MeshStandardMaterial({color:0xf3e6d4,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2}));euPatch.receiveShadow=true;scene.add(euPatch);
+loadTex('data/earth.webp?v='+V).then(t=>{if(t){earth.material.map=t;earth.material.color.set(0xffffff);earth.material.needsUpdate=true;}});
+loadTex('data/europe.webp?v='+V).then(t=>{if(t){euPatch.material.map=t;euPatch.material.color.set(0xffffff);euPatch.material.needsUpdate=true;}});
 // pink atmosphere halo
 {const m=new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,depthWrite:false,uniforms:{},vertexShader:`varying vec3 vN;varying vec3 vP;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vP=mv.xyz;gl_Position=projectionMatrix*mv;}`,
  fragmentShader:`varying vec3 vN;varying vec3 vP;void main(){float f=pow(1.0-abs(dot(vN,normalize(-vP))),2.2);gl_FragColor=vec4(1.0,0.72,0.82,f*0.9);}`});
@@ -128,7 +130,10 @@ const stars=routes.map((r,i)=>{const m=new THREE.Mesh(starG,starM);scene.add(m);
 const plane=new THREE.Mesh(starG,starM);plane.scale.setScalar(6);scene.add(plane);
 
 // ================= STREET (B: cobblestone walk) =================
-const street=new THREE.Scene();street.background=bgTex('#B5D99C','#DDEFCB','#EEF7E3');street.fog=new THREE.Fog(0xDDEFCB,22,110);
+// v3.20：石板路場景延後建立（開場先飛歐洲，場景在進場後閒置時或進入石板路/導覽時才建），避免載入拖慢開場
+let street,path,PL,SC,SCU,streetPick,ensureTextures,pruneTrees,streetBuilt=false;
+function buildStreet(){if(streetBuilt)return;streetBuilt=true;
+street=new THREE.Scene();street.background=bgTex('#B5D99C','#DDEFCB','#EEF7E3');street.fog=new THREE.Fog(0xDDEFCB,22,110);
 street.add(new THREE.HemisphereLight(0xeef7e3,0xd9cbb0,1.3));
 const ssun=new THREE.DirectionalLight(0xfff1e0,1.6);ssun.position.set(10,20,8);ssun.castShadow=true;ssun.shadow.mapSize.set(1024,1024);
 Object.assign(ssun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:1,far:60});street.add(ssun);street.add(ssun.target);
@@ -140,18 +145,18 @@ const zAt=[];{let z=0;for(let i=-1;i<=NS+1;i++){zAt.push(z);z+=segL(i);}}
 const SYN=ST[0].scene==='syntagma'&&SYND?SYND:null;
 const pathPts=[],gatePts=[];
 // v3.7：第 2～N 站若有真實廣場場景（data/routes.json），沿 OSM 真實動線接上；其餘站維持原本的石板路段
-const SC={};// i → {off:[x,z], R, i0, i1}（pathPts 索引範圍）
+SC={};// i → {off:[x,z], R, i0, i1}（pathPts 索引範圍）
 {let zc;if(SYN){const R=synRoute(SYN);pathPts.push(...R);gatePts.push(new THREE.Vector3(SYN.gate[0],0,SYN.gate[1]));zc=R[R.length-1].z-GAP*0.9;}
  else{pathPts.push(new THREE.Vector3(Math.sin(-0.9)*5,0,0));zc=-segL(-1);gatePts.push(new THREE.Vector3(0,0,zc));pathPts.push(gatePts[0].clone());zc-=segL(0);}
  for(let i=1;i<=NS+1;i++){const R=i<NS?RTS[String(ST[i].n)]:null;
   if(R){const oz=zc-Math.max(4,R.ext[0]-6),ox=0;SC[i]={off:[ox,oz],R,i0:pathPts.length};for(const [x,z] of R.route)pathPts.push(new THREE.Vector3(x+ox,0,z+oz));
     gatePts.push(new THREE.Vector3(R.gate[0]+ox,0,R.gate[1]+oz));const e=R.route[R.route.length-1];pathPts.push(new THREE.Vector3(e[0]+ox,0,e[1]+oz-4));SC[i].i1=pathPts.length;zc=Math.min(e[1]+oz-10,R.ext[1]+oz+4);}
   else{const p=new THREE.Vector3(Math.sin(i*0.9)*5,0,zc);pathPts.push(p);if(i<NS)gatePts.push(p);zc-=segL(i);}}}
-const path=new THREE.CatmullRomCurve3(pathPts);path.arcLengthDivisions=24000;// v3.12：getPointAt 與照片定位（getLengths(24000)）用同一套高精度弧長，照片不再偏到下一站
-const PL=path.getLength();
+path=new THREE.CatmullRomCurve3(pathPts);path.arcLengthDivisions=24000;// v3.12：getPointAt 與照片定位（getLengths(24000)）用同一套高精度弧長，照片不再偏到下一站
+PL=path.getLength();
 const ZT=-pathPts[pathPts.length-1].z;
 const uAt=(()=>{const N=8000,pts=[];for(let k=0;k<=N;k++)pts.push(path.getPointAt(k/N));return i=>{const q=gatePts[Math.min(i,gatePts.length-1)];if(i>=gatePts.length)return 1;let b=0,bd=1e9;for(let k=0;k<=N;k++){const d=(pts[k].x-q.x)**2+(pts[k].z-q.z)**2;if(d<bd){bd=d;b=k;}}return b/N;};})();
-const SCU=[];{const N=24000,Ls=path.getLengths(N).slice(),pts=[];for(let k=0;k<=N;k++)pts.push(path.getPoint(k/N));const nP=pathPts.length-1;
+SCU=[];{const N=24000,Ls=path.getLengths(N).slice(),pts=[];for(let k=0;k<=N;k++)pts.push(path.getPoint(k/N));const nP=pathPts.length-1;
   for(const i in SC){const c=SC[i],k0=Math.floor(c.i0/nP*N),k1=Math.min(N,Math.ceil((c.i1-1)/nP*N));
     c.near=q=>{let b=k0,bd=1e9;for(let k=k0;k<=k1;k++){const d=(pts[k].x-q.x)**2+(pts[k].z-q.z)**2;if(d<bd){bd=d;b=k;}}return Ls[b]/Ls[N];};
     c.u0=Ls[k0]/Ls[N]-2/PL;c.u1=Ls[k1]/Ls[N];SCU.push([c.u0,c.u1]);}}
@@ -175,13 +180,13 @@ const SCZ=Object.values(SC).map(c=>[c.off[1]+c.R.ext[1],c.off[1]+c.R.ext[0]]);co
  const uT0=SYN?uAt(1)-3/PL:0;for(let i=0;i<tN;i++){let u=uT0+Math.random()*(1-uT0);let hide=inSC(u);const p=path.getPointAt(u);const tg=path.getTangentAt(u);const side=new THREE.Vector3(-tg.z,0,tg.x);const off=(Math.random()<.5?-1:1)*(7+Math.random()*16);
   const pos=p.clone().addScaledVector(side,off);const sc=0.8+Math.random()*0.8;if(inSCZ(pos.z)||inSCZ(p.z))hide=true;m4.makeScale(sc,sc,sc).setPosition(pos.x,0.6*sc,pos.z);trunk.setMatrixAt(i,m4);
   m4.makeScale(sc,sc*0.95,sc).setPosition(pos.x,1.7*sc,pos.z);crown.setMatrixAt(i,m4);crown.setColorAt(i,col.setHex(pal[i%pal.length]));if(hide){m4.makeScale(0,0,0);trunk.setMatrixAt(i,m4);crown.setMatrixAt(i,m4);}}
- trunk.castShadow=crown.castShadow=true;street.add(trunk,crown);}
+ trunk.castShadow=crown.castShadow=true;trunk.userData.tree=1;crown.userData.tree=1;street.add(trunk,crown);}
 // station gates + photo boards
 function fitF(g,t,wt,mx,mn,W){let f=mx;g.font=`${wt} ${f}px ${FONT}`;while(f>mn&&g.measureText(t).width>W){f-=2;g.font=`${wt} ${f}px ${FONT}`;}}
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
 const FONT='"M PLUS Rounded 1c","Noto Sans CJK TC","PingFang TC",sans-serif';
-const streetPick=[];
+streetPick=[];
 ST.forEach((s,i)=>{const grp=new THREE.Group();street.add(grp);s.sg=grp;s.su=uAt(i);
   const p=path.getPointAt(s.su),tg=path.getTangentAt(s.su);const ang=Math.atan2(-tg.x,-tg.z);
   const gate=new THREE.Group();gate.position.copy(p);gate.rotation.y=ang;grp.add(gate);
@@ -223,9 +228,23 @@ ST.forEach((s,i)=>{const grp=new THREE.Group();street.add(grp);s.sg=grp;s.su=uAt
 });
 if(ST[0].v3&&!SYN)buildAthens({path,PL,uGate:ST[0].su,uEnd:uAt(1)-3/PL,grp:ST[0].sg,canvasTex,rr,FONT});
 function ensureScene(j){const s=ST[j];if(!s||!s.scn||s.scn.built)return;s.scn.built=true;
-  fetch('data/scenes/'+pad(s.n)+'.json?v='+V).then(r=>r.json()).then(D=>{try{buildScene({D,R:s.scn.R,off:s.scn.off,path,PL,grp:s.sg,canvasTex,rr,FONT,arc:[s.scn.u0*PL,s.scn.u1*PL]});}catch(e){console.error('scene',s.n,e);}}).catch(e=>console.error('scene load',s.n,e));}
-function ensureTextures(i){for(let j=Math.max(0,i-1);j<=Math.min(NS-1,i+1);j++){ensureScene(j);for(const f of ST[j].frames){if(f.loaded)continue;f.loaded=true;loadTex(f.ph.t+'?v='+V).then(t=>{if(t){f.pic.material.map=t;f.pic.material.color.set(0xffffff);f.pic.material.needsUpdate=true;}});}}
+  fetch('data/scenes/'+pad(s.n)+'.json?v='+V).then(r=>r.json()).then(D=>{try{buildScene({D,R:s.scn.R,off:s.scn.off,path,PL,grp:s.sg,canvasTex,rr,FONT,arc:[s.scn.u0*PL,s.scn.u1*PL]});pruneTrees(s);}catch(e){console.error('scene',s.n,e);}}).catch(e=>console.error('scene load',s.n,e));}
+ensureTextures=function(i){for(let j=Math.max(0,i-1);j<=Math.min(NS-1,i+1);j++){ensureScene(j);for(const f of ST[j].frames){if(f.loaded)continue;f.loaded=true;loadTex(f.ph.t+'?v='+V).then(t=>{if(t){f.pic.material.map=t;f.pic.material.color.set(0xffffff);f.pic.material.needsUpdate=true;}});}}
   ST.forEach((s,j)=>{s.sg.visible=Math.abs(j-i)<=(s.scn?1:2);for(const f of s.frames)f.fg.visible=j===i;});}// v3.12：石板路只顯示目前這站的照片面板
+
+// v3.20 路樹避讓：導覽每件作品的鏡頭→畫框視線段上，樹冠/樹幹實例一律移除（全面逐站，含場景樹）
+pruneTrees=function(s){if(!streetBuilt||!s||!s.frames)return 0;street.updateMatrixWorld(true);
+ const plan=buildTourPlan(s);const segs=plan.stops.flatMap(st=>st.kind==='work'?[[st.p,st.center],[st.p,st.t]]:[[st.p,st.t]]);
+ const m4=new THREE.Matrix4(),pos=new THREE.Vector3(),ab=new THREE.Vector3(),ap=new THREE.Vector3();let removed=0;
+ const segDist=(P,A,B)=>{ab.subVectors(B,A);ap.subVectors(P,A);const t=Math.max(0,Math.min(1,ap.dot(ab)/ab.lengthSq()));return P.distanceTo(A.clone().addScaledVector(ab,t));};
+ street.traverse(o=>{if(!o.isInstancedMesh||!o.userData.tree)return;let dirty=false;
+  for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);pos.setFromMatrixPosition(m4).applyMatrix4(o.matrixWorld);
+   if(pos.lengthSq()<1e-6)continue;
+   if(segs.some(([A,B])=>segDist(pos,A,B)<1.9)){m4.makeScale(0,0,0);o.setMatrixAt(i,m4);dirty=true;removed++;}}
+  if(dirty)o.instanceMatrix.needsUpdate=true;});
+ window.__pruned=(window.__pruned||0)+removed;return removed;};
+}
+window.__buildStreet=buildStreet;
 
 // ================= camera flights =================
 let mode='map';// 'map' | 'street'
@@ -316,15 +335,18 @@ function fade(cb,ms){const t=ms==null?380:ms;fader.classList.add('on');setTimeou
 function setNav(){document.querySelectorAll('#views [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===(mode==='street'?'street':viewName)));}
 let viewName='europe';
 let walk=null;
-let BACK=10/PL,AHEAD=9/PL,CH=3.0,TH=1.6;function streetCfg(){if(isPhone()){BACK=11/PL;AHEAD=8/PL;CH=3.6;TH=1.4;}else{BACK=12/PL;AHEAD=9/PL;CH=3.2;TH=1.6;}}streetCfg();addEventListener('resize',streetCfg);function camBA(u){for(const i in SC){const c=SC[i];if(u>=c.u0&&u<=c.u1)return [9/PL,Math.max(2/PL,Math.min(7/PL,c.u1-5/PL-u))];}return [BACK,AHEAD];}function streetView(s){const u=s.su;const [bk,ah]=camBA(u);const g=path.getPointAt(u),tg=path.getTangentAt(u).setY(0).normalize();// 正對閘門：沿閘門法線（切線）直線後退，彎道上也不偏斜
+let BACK=0.01,AHEAD=0.01,CH=3.0,TH=1.6;function streetCfg(){if(isPhone()){BACK=11/PL;AHEAD=8/PL;CH=3.6;TH=1.4;}else{BACK=12/PL;AHEAD=9/PL;CH=3.2;TH=1.6;}}streetCfg();addEventListener('resize',streetCfg);function camBA(u){for(const i in SC){const c=SC[i];if(u>=c.u0&&u<=c.u1)return [9/PL,Math.max(2/PL,Math.min(7/PL,c.u1-5/PL-u))];}return [BACK,AHEAD];}function streetView(s){const u=s.su;const [bk,ah]=camBA(u);const g=path.getPointAt(u),tg=path.getTangentAt(u).setY(0).normalize();// 正對閘門：沿閘門法線（切線）直線後退，彎道上也不偏斜
   return {p:g.clone().addScaledVector(tg,-bk*PL).setY(CH),t:g.clone().addScaledVector(tg,ah*PL).setY(TH)};}
-function enterStreet(s,done){fade(()=>{mode='street';camera.fov=isPhone()?68:50;camera.updateProjectionMatrix();viewName='street';cur=s;const v=streetView(s);camera.position.copy(v.p);controls.target.copy(v.t);
+function enterStreet(s,done,opts={}){buildStreet();streetCfg();pruneTrees(s);fade(()=>{mode='street';camera.fov=isPhone()?68:50;camera.updateProjectionMatrix();viewName='street';cur=s;
   controls.minDistance=1.5;controls.maxDistance=30;controls.maxPolarAngle=Math.PI*0.49;controls.enablePan=false;ensureTextures(ST.indexOf(s));labWrap.style.display='none';
-  $('#hint').style.display='none';setNav();render();if(isPhone())foldPanel(true);done&&done();},touring?200:380);}
+  $('#hint').style.display='none';setNav();render();if(isPhone())foldPanel(true);
+  // v3.20：進站自動完整慢走：慢慢延伸進去→右側逐幅→繞回左側逐幅→走回入口（拖曳可隨時接手）
+  if(opts.noVisit){const v=streetView(s);camera.position.copy(v.p);controls.target.copy(v.t);done&&done();}
+  else tourVisit(s,done);},touring?200:380);}
 function exitStreet(s,done){fade(()=>{mode='map';camera.fov=42;camera.updateProjectionMatrix();viewName='europe';labWrap.style.display='';const D=s&&s.cl.m.length>1?(isPhone()?9:7):(isPhone()?11:9);
   const v=s?viewAt(s.dir,D,0.78):viewEurope();camera.position.copy(v.p);controls.target.copy(v.t);camera.lookAt(v.t);setControls('local');setNav();render();done&&done();},touring?200:380);}
-function walkTo(s,done){const i=ST.indexOf(s);ensureTextures(i);const v=streetView(s);
-  walk={s:performance.now(),dur:2600,p0:camera.position.clone(),t0:controls.target.clone(),u0:closestU(),u1:s.su,v,done};controls.enabled=false;}
+function walkTo(s,done){buildStreet();const i=ST.indexOf(s);ensureTextures(i);const v=streetView(s);
+  walk={s:performance.now(),dur:2600,p0:camera.position.clone(),t0:controls.target.clone(),u0:closestU(),u1:s.su,v,done:()=>tourVisit(s,done)};controls.enabled=false;}
 function closestU(){let best=0,bd=1e9;for(let i=0;i<=400;i++){const u=i/400;const d=path.getPointAt(u).distanceToSquared(controls.target);if(d<bd){bd=d;best=u;}}return Math.max(0,best-AHEAD);}
 function stepWalk(){if(!walk)return;const k=Math.min(1,(performance.now()-walk.s)/walk.dur);const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
   const u=walk.u0+(walk.u1-walk.u0)*e;const bob=Math.sin(k*Math.PI*8)*0.05*(1-Math.abs(2*k-1));
@@ -336,15 +358,52 @@ let tourRide=null;
 function tourTestScale(){return (window.__TOUR_TEST||new URLSearchParams(location.search).get('tourTest'))?0.12:1;}
 function tourWorkItems(s){return s.frames.map((f,k)=>{const pl=s.syn&&s.syn.place?s.syn.place[k]:null;const u=pl?pl.a/PL:s.su+(1.6+k*1.15)/PL;const sd=pl&&pl.sd!=null?pl.sd:(k%2?1:-1);return{k,f,pl,u,sd};});}
 function tourOrder(s){const items=tourWorkItems(s);const right=items.filter(x=>x.sd>=0).sort((a,b)=>a.u-b.u||a.k-b.k);const left=items.filter(x=>x.sd<0).sort((a,b)=>b.u-a.u||a.k-b.k);return{right,left,all:[...right,...left]};}
-function tourGateView(s,side){const u=Math.max(0,Math.min(.999,s.su));const g=path.getPointAt(u),tg=path.getTangentAt(u).setY(0).normalize();const right=new THREE.Vector3(-tg.z,0,tg.x);return{p:g.clone().addScaledVector(tg,-2.2).addScaledVector(right,side*1.2).setY(CH),t:g.clone().addScaledVector(tg,3.4).addScaledVector(right,side*0.25).setY(TH)};}
-function tourViewOf(item){const f=item.f,ph=f.ph,sc=(item.pl&&item.pl.sc)||1;const ar=ph.w/ph.h,H=(ar>1?1.5:1.9)*sc,Wd=Math.min(2.6*sc,H*ar);const center=f.fg.localToWorld(new THREE.Vector3(0,1.9,0));const u=Math.max(0,Math.min(.999,item.u));const pathPt=path.getPointAt(u);let toPath=pathPt.clone().sub(center).setY(0);if(toPath.lengthSq()<1e-6){const tt=path.getTangentAt(u).setY(0).normalize();toPath.set(-tt.z,0,tt.x).multiplyScalar(-(item.sd||1));}toPath.normalize();const span=H+0.72,fov=(camera.fov||50)*Math.PI/180,fill=isPhone()?0.50:0.58;const dist=Math.max(2.8,Math.min(6.4,(span/2)/Math.tan(fov/2)/fill));const p=center.clone().addScaledVector(toPath,dist);p.y=center.y+(isPhone()?0.12:0.22);const tgt=center.clone();tgt.y=center.y-0.18;return{p,t:tgt,center,H,Wd,dist,fg:f.fg,k:item.k,file:ph.f,cap:ph.cap,capEn:ph.capEn,sd:item.sd,u:item.u,side:item.sd>=0?'right':'left'};}
-function buildTourPlan(s){const{right,left,all}=tourOrder(s);const stops=[];const en=tourGateView(s,1);en.kind='enter';stops.push(en);for(const it of all){const v=tourViewOf(it);v.kind='work';stops.push(v);}const ex=tourGateView(s,-1);ex.kind='exit';stops.push(ex);return{n:s.n,photos:s.photos.length,nRight:right.length,nLeft:left.length,stops,keys:all.map(it=>it.k),files:all.map(it=>it.f.ph.f)};}
-function tourMoveDur(a,b){const d=a.p.distanceTo(b.p);return Math.max(400,Math.min(1160,230+d*81))*TOUR_T*tourTestScale();}
-function measureTourStop(st){if(st.kind!=='work')return null;const c=st.center.clone().project(camera);const top=st.fg.localToWorld(new THREE.Vector3(0,1.9+st.H/2,0)).project(camera);const bot=st.fg.localToWorld(new THREE.Vector3(0,1.9-st.H/2,0)).project(camera);const ndcH=Math.abs(top.y-bot.y)/2;const look=st.t.clone().sub(camera.position).normalize();const toW=st.center.clone().sub(camera.position).normalize();const align=look.dot(toW);const inFront=c.z>=-1&&c.z<=1;const ok=inFront&&Math.abs(c.x)<0.55&&ndcH>=(isPhone()?0.22:0.28)&&align>0.9;return{k:st.k,file:st.file,cap:st.cap,side:st.side,nx:+c.x.toFixed(3),ny:+c.y.toFixed(3),nz:+c.z.toFixed(3),ndcH:+ndcH.toFixed(3),align:+align.toFixed(3),inFront,ok};}
+function tourGateView(s,side){const u=Math.max(0,Math.min(.999,s.su));const g=path.getPointAt(u),tg=path.getTangentAt(u).setY(0).normalize();const right=new THREE.Vector3(-tg.z,0,tg.x);return{p:g.clone().addScaledVector(tg,-2.2).addScaledVector(right,side*1.2).setY(1.8),t:g.clone().addScaledVector(tg,3.4).addScaledVector(right,side*0.25).setY(1.55)};}
+function tourViewOf(item){const f=item.f,ph=f.ph,sc=(item.pl&&item.pl.sc)||1;const ar=ph.w/ph.h,H=(ar>1?1.5:1.9)*sc,Wd=Math.min(2.6*sc,H*ar);const center=f.fg.localToWorld(new THREE.Vector3(0,1.9,0));const u=Math.max(0,Math.min(.999,item.u));const pathPt=path.getPointAt(u);let toPath=pathPt.clone().sub(center).setY(0);if(toPath.lengthSq()<1e-6){const tt=path.getTangentAt(u).setY(0).normalize();toPath.set(-tt.z,0,tt.x).multiplyScalar(-(item.sd||1));}toPath.normalize();const span=H+0.72,fov=(camera.fov||50)*Math.PI/180,fill=isPhone()?0.50:0.58;const dist=Math.max(2.8,Math.min(6.4,(span/2)/Math.tan(fov/2)/fill));let nrm=new THREE.Vector3(0,0,1).applyQuaternion(f.fg.getWorldQuaternion(new THREE.Quaternion())).setY(0);if(nrm.lengthSq()<1e-6||nrm.normalize().dot(toPath)<0.25)nrm=toPath;const p=center.clone().addScaledVector(nrm,dist);p.y=center.y+(isPhone()?0.12:0.22);const tgt=center.clone();tgt.y=center.y-0.18;if(!isPhone()){const dir=tgt.clone().sub(p).normalize();const rt=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize();tgt.addScaledVector(rt,dist*Math.tan(fov/2)*(camera.aspect||1.6)*0.30);}return{p,t:tgt,center,H,Wd,dist,fg:f.fg,k:item.k,file:ph.f,cap:ph.cap,capEn:ph.capEn,sd:item.sd,u:item.u,side:item.sd>=0?'right':'left'};}
+function pathView(u,sideOff,look){const uu=Math.max(0,Math.min(.999,u));const g=path.getPointAt(uu),tg=path.getTangentAt(uu).setY(0).normalize();const right=new THREE.Vector3(-tg.z,0,tg.x);
+  return{p:g.clone().addScaledVector(right,sideOff).setY(1.8),t:g.clone().addScaledVector(tg,look).addScaledVector(right,sideOff*0.3).setY(1.55),u:uu};}
+function buildTourPlan(s){const{right,left,all}=tourOrder(s);const stops=[];
+  // 1) 慢慢延伸走進去：入口前沿石板路接近→閘門右側
+  const ap=pathView(s.su-9/PL,1.9,10);ap.kind='approach';stops.push(ap);
+  const en=tourGateView(s,1.6);en.kind='enter';en.u=s.su;stops.push(en);
+  // 2) 右側逐幅（幅間距大時插入沿路走的路點，不跳切）
+  let prevU=s.su;
+  for(const it of right){if(it.u-prevU>7/PL){const w=pathView((prevU+it.u)/2,1.2,6);w.kind='walk';w.side='right';stops.push(w);}
+    const v=tourViewOf(it);v.kind='work';stops.push(v);prevU=it.u;}
+  // 3) 走到盡頭繞回左側
+  const uEnd=Math.min(.999,prevU+4.5/PL);
+  const t1=pathView(uEnd,0,6);t1.kind='turn';stops.push(t1);
+  const t2=pathView(uEnd,-1.2,-6);t2.kind='turn';stops.push(t2);
+  prevU=uEnd;
+  // 4) 左側逐幅走回
+  for(const it of left){if(prevU-it.u>7/PL){const w=pathView((prevU+it.u)/2,-1.2,-6);w.kind='walk';w.side='left';stops.push(w);}
+    const v=tourViewOf(it);v.kind='work';stops.push(v);prevU=it.u;}
+  // 5) 沿路慢慢走回入口
+  for(let u=prevU-8/PL;u>s.su+10/PL;u-=8/PL){const w=pathView(u,-0.5,-6);w.kind='return';stops.push(w);}
+  const ex=pathView(s.su+7/PL,-0.5,-8);ex.kind='return';stops.push(ex);
+  return{n:s.n,photos:s.photos.length,nRight:right.length,nLeft:left.length,stops,keys:all.map(it=>it.k),files:all.map(it=>it.f.ph.f)};}
+function tourMoveDur(a,b){const d=a.p.distanceTo(b.p);return Math.max(650,Math.min(1900,380+d*135))*TOUR_T*tourTestScale();}
+function measureTourStop(st){if(st.kind!=='work')return null;const c=st.center.clone().project(camera);const top=st.fg.localToWorld(new THREE.Vector3(0,1.9+st.H/2,0)).project(camera);const bot=st.fg.localToWorld(new THREE.Vector3(0,1.9-st.H/2,0)).project(camera);const ndcH=Math.abs(top.y-bot.y)/2;const look=st.t.clone().sub(camera.position).normalize();const toW=st.center.clone().sub(camera.position).normalize();const align=look.dot(toW);const inFront=c.z>=-1&&c.z<=1;const ok=inFront&&Math.abs(c.x-(isPhone()?0:-0.30))<0.38&&ndcH>=(isPhone()?0.22:0.28)&&align>0.9;return{k:st.k,file:st.file,cap:st.cap,side:st.side,nx:+c.x.toFixed(3),ny:+c.y.toFixed(3),nz:+c.z.toFixed(3),ndcH:+ndcH.toFixed(3),align:+align.toFixed(3),inFront,ok};}
 function inspectTour(s){const plan=buildTourPlan(s);const prevP=camera.position.clone(),prevT=controls.target.clone();const results=[];for(const st of plan.stops){if(st.kind!=='work')continue;camera.position.copy(st.p);controls.target.copy(st.t);camera.lookAt(st.t);camera.updateMatrixWorld();renderer.render(street,camera);results.push(measureTourStop(st));}camera.position.copy(prevP);controls.target.copy(prevT);camera.lookAt(prevT);const missing=s.photos.map((ph,k)=>k).filter(k=>!plan.keys.includes(k));return{n:s.n,photos:s.photos.length,planned:plan.keys.length,nRight:plan.nRight,nLeft:plan.nLeft,missing,allPlanned:missing.length===0,allFaced:results.every(r=>r.ok),fail:results.filter(r=>!r.ok),results,plan};}
 function tourStartMove(R,stop){R.phase='move';R.phaseStart=performance.now();R.p0=camera.position.clone();R.t0=controls.target.clone();R.p1=stop.p.clone();R.t1=stop.t.clone();R.moveDur=tourMoveDur({p:R.p0},{p:R.p1});}
-function tourVisit(s,done){if(isPhone())foldPanel(true);ensureTextures(ST.indexOf(s));const plan=buildTourPlan(s);window.__tourPlan=plan;window.__tourLog=[];tourRide={plan,stops:plan.stops,i:0,done,phase:'move'};tourStartMove(tourRide,plan.stops[0]);controls.enabled=false;}
-function stepTourRide(){if(!tourRide)return;const R=tourRide,now=performance.now();if(R.phase==='move'){const k=Math.min(1,(now-R.phaseStart)/R.moveDur);const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;camera.position.lerpVectors(R.p0,R.p1,e);controls.target.lerpVectors(R.t0,R.t1,e);camera.lookAt(controls.target);if(k>=1){camera.position.copy(R.p1);controls.target.copy(R.t1);camera.lookAt(controls.target);const st=R.stops[R.i];if(st.kind==='work'){renderer.render(street,camera);(window.__tourLog||(window.__tourLog=[])).push(measureTourStop(st));if(window.__tourOnStop)window.__tourOnStop(st,window.__tourLog[window.__tourLog.length-1]);}R.phase='dwell';R.phaseStart=now;R.dwellDur=(st.kind==='work'?1000:240)*TOUR_T*tourTestScale();}}else if(now-R.phaseStart>=R.dwellDur){R.i++;if(R.i>=R.stops.length){const d=R.done;tourRide=null;controls.enabled=true;d&&d();return;}tourStartMove(R,R.stops[R.i]);}}
+function tourVisit(s,done){buildStreet();pruneTrees(s);if(isPhone())foldPanel(true);ensureTextures(ST.indexOf(s));const plan=buildTourPlan(s);window.__tourPlan=plan;window.__tourLog=[];tourRide={plan,stops:plan.stops,i:0,done,phase:'move'};camera.position.copy(plan.stops[0].p);controls.target.copy(plan.stops[0].t);camera.lookAt(controls.target);tourStartMove(tourRide,plan.stops[0]);controls.enabled=false;}
+function visitToast(st){const s=cur;if(!s)return;const n=pad(s.n);
+  if(st.kind==='approach'||st.kind==='enter')tourToast(`第 ${n} 站 ${s.short}・慢慢走進石板路…（拖曳可接手）`);
+  else if(st.kind==='work')tourToast(`第 ${n} 站 ${s.short}・${st.side==='right'?'右側':'左側'}作品：${st.cap}`);
+  else if(st.kind==='turn')tourToast(`第 ${n} 站 ${s.short}・走到盡頭，繞回左邊…`);
+  else if(st.kind==='return')tourToast(`第 ${n} 站 ${s.short}・沿石板路慢慢走回入口…`);
+  else if(st.kind==='walk')tourToast(`第 ${n} 站 ${s.short}・沿${st.side==='right'?'右':'左'}邊慢慢往前走…`);}
+function stepTourRide(){if(!tourRide)return;const R=tourRide,now=performance.now();
+  if(R.phase==='move'){const k=Math.min(1,(now-R.phaseStart)/R.moveDur);const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    camera.position.lerpVectors(R.p0,R.p1,e);controls.target.lerpVectors(R.t0,R.t1,e);camera.lookAt(controls.target);
+    if(k>=1){camera.position.copy(R.p1);controls.target.copy(R.t1);camera.lookAt(controls.target);const st=R.stops[R.i];visitToast(st);
+      if(st.kind==='work'){renderer.render(street,camera);(window.__tourLog||(window.__tourLog=[])).push(measureTourStop(st));}
+      if(window.__tourOnStop)window.__tourOnStop(st,st.kind==='work'?(window.__tourLog||[]).at(-1):null);
+      R.phase='dwell';R.phaseStart=now;
+      R.dwellDur=(st.kind==='work'?1150:st.kind==='turn'?650:st.kind==='approach'?700:320)*TOUR_T*tourTestScale();}}
+  else if(now-R.phaseStart>=R.dwellDur){R.i++;
+    if(R.i>=R.stops.length){const d=R.done;tourRide=null;controls.enabled=true;if(!touring)tourToast('');d&&d();return;}
+    tourStartMove(R,R.stops[R.i]);}}
 // ================= nav =================
 function setFilter(f,move=true){filter=f;ST.forEach(s=>s.obj.visible=f==='all'||s.trip===f);routes.forEach(r=>r.tube.visible=f==='all'||r.trip===f);stars.forEach(st=>st.m.visible=st.r.tube.visible);if(move)flyTo(viewEurope(f),2800,null,true);}
 document.querySelectorAll('#views [data-v]').forEach(b=>b.onclick=()=>{stopTour();const v=b.dataset.v;
@@ -352,21 +411,21 @@ document.querySelectorAll('#views [data-v]').forEach(b=>b.onclick=()=>{stopTour(
   else if(v==='europe'){if(mode==='street')exitStreet(cur);else{viewName='europe';setFilter('all');showHome();}}
   else if(v==='street'){if(mode!=='street')enterStreet(cur||ST[0]);}
   setNav();});
-function step(d){stopTour();const i=cur?ST.indexOf(cur):(d>0?-1:0);const s=ST[(i+d+NS)%NS];select(s);}
+function step(d){stopTour();const i=cur?ST.indexOf(cur):(d>0?-1:0);const s=ST[(i+d+ST.length)%ST.length];select(s);}
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 // tour: 地圖飛到該站 → 石板路從右邊進入、依作品位置繞一圈從左邊出來、每件正對停留；時間 ×3 再慢 15%；上一站／下一站與手動走不改
 let touring=false,tourTimer=null;const tourB=$('#tour');
-function stopTour(){if(!touring&&!tourRide)return;touring=false;clearTimeout(tourTimer);tourRide=null;tourB.setAttribute('aria-pressed','false');tourToast('');if(mode==='street')controls.enabled=true;}
+function stopTour(){if(!touring&&!tourRide&&!walk)return;touring=false;clearTimeout(tourTimer);tourRide=null;walk=null;tourB.setAttribute('aria-pressed','false');tourToast('');if(mode==='street')controls.enabled=true;}
 function stopTourIfManual(){}
 function startTour(){touring=true;tourB.setAttribute('aria-pressed','true');setFilter('all',false);const i=cur?ST.indexOf(cur):0;tourStation(cur?i:0);}
-function tourStation(i){if(!touring)return;const s=ST[i%NS];
+function tourStation(i){if(!touring)return;const s=ST[i%ST.length];
   const goMap=()=>{cur=s;tab='intro';render();if(isPhone())foldPanel(true);else openPanel();tourToast(`導覽中 Tour・第 ${pad(s.n)} / 25 站 ${s.short}・再點「導覽」停止`);const D=s.cl.m.length>1?(isPhone()?9:7):(isPhone()?11:9);
-    flyTo(viewAt(s.dir,D,0.78),2200,()=>{if(!touring)return;tourTimer=setTimeout(()=>{if(!touring)return;enterStreet(s,()=>{tourTimer=setTimeout(()=>{if(!touring)return;tourVisit(s,()=>{if(!touring)return;tourTimer=setTimeout(()=>{if(!touring)return;exitStreet(s,()=>tourStation(i+1));},500);});},400);});},1200);},true);};
+    flyTo(viewAt(s.dir,D,0.78),2200,()=>{if(!touring)return;tourTimer=setTimeout(()=>{if(!touring)return;enterStreet(s,()=>{if(!touring)return;tourTimer=setTimeout(()=>{if(!touring)return;exitStreet(s,()=>tourStation(i+1));},600);});},1200);},true);};
   if(mode==='street')exitStreet(s,goMap);else goMap();}
 tourB.onclick=()=>{if(touring){stopTour();return;}startTour();};
 // picking
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
-renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];if(tourRide||walk)stopTour();});
 renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mv,camera);
   if(mode==='map'){const ps=pickPin(e.clientX,e.clientY);if(ps){select(ps);return;}const h=ray.intersectObjects(pickables.filter(o=>o.userData.st.obj.visible),false)[0];if(h)select(h.object.userData.st);}
   else{const h=ray.intersectObjects(streetPick.filter(shown),false)[0];if(!h)return;const d=h.object.userData;if(d.link){showLink(d.st);stopTour();return;}if(d.k!==undefined){if(d.st===cur)openLB('photos',d.k);else select(d.st,{done:()=>openLB('photos',d.k)});}else select(d.st);}});
@@ -421,15 +480,17 @@ function placeLabels(){if(mode!=='map')return;const placed=[];for(const sel of [
 let introLines=[];
 function introFx(dur){
   for(const l of introLines){scene.remove(l);l.geometry.dispose();}
-  introLines=routes.map(r=>{const pts=r.cu.getPoints(64);const g=new THREE.BufferGeometry().setFromPoints(pts);
-    const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x1E4D3B,transparent:true,opacity:.85}));l.renderOrder=3;g.setDrawRange(0,0);scene.add(l);return l;});
-  ctrySprites.forEach(sp=>{sp.material.opacity=0;});
+  // v3.20：航線描繪改深墨綠粗管線（1px 線在實機看不見），與歐洲飛入同步逐段描繪
+  introLines=routes.map(r=>{const g=new THREE.TubeGeometry(r.cu,72,0.10,6);
+    const l=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x1E4D3B,transparent:true,opacity:.92}));
+    l.renderOrder=3;l.userData.idx=g.index.count;g.setDrawRange(0,0);scene.add(l);return l;});
+  ctrySprites.forEach(sp=>{sp.material.opacity=0;if(!sp.userData.bs)sp.userData.bs=sp.scale.clone();sp.scale.copy(sp.userData.bs).multiplyScalar(1.7);});
   const t0=performance.now();
   (function tick(){const k=Math.min(1,(performance.now()-t0)/dur);
-    introLines.forEach((l,i)=>{const seg=Math.max(0,Math.min(1,k*introLines.length-i));l.geometry.setDrawRange(0,Math.floor(seg*65));});
-    ctrySprites.forEach((sp,i)=>{sp.material.opacity=Math.max(0,Math.min(1,(k-i*0.18)/0.25));});
+    introLines.forEach((l,i)=>{const seg=Math.max(0,Math.min(1,k*1.25-i*0.055));l.geometry.setDrawRange(0,Math.floor(seg*l.userData.idx/3)*3);});
+    ctrySprites.forEach((sp,i)=>{sp.material.opacity=Math.max(0,Math.min(1,(k-0.08-i*0.16)/0.22));});
     if(k<1)requestAnimationFrame(tick);
-    else setTimeout(()=>{for(const l of introLines){scene.remove(l);l.geometry.dispose();}introLines=[];ctrySprites.forEach(sp=>sp.material.opacity=1);},600);})();
+    else setTimeout(()=>{for(const l of introLines){scene.remove(l);l.geometry.dispose();}introLines=[];ctrySprites.forEach(sp=>{sp.material.opacity=1;sp.scale.copy(sp.userData.bs);});},900);})();
 }
 
 // ================= loop =================
@@ -446,17 +507,19 @@ function loop(){const t=clock.getElapsedTime();
     for(const st of stars){st.m.scale.setScalar(THREE.MathUtils.clamp(camera.position.distanceTo(st.m.position)/16,0.2,1));const u=(t*0.12/Math.max(0.6,st.r.len/6)+st.o)%1;st.r.cu.getPointAt(u,st.m.position);st.m.rotation.y=t*2;}
     flightCurve.getPointAt((t*0.08)%1,plane.position);plane.rotation.y=t;
     renderer.render(scene,camera);placeLabels();}
-  else{stepWalk();stepTourRide();if(controls.enabled)controls.update();ST.forEach(s=>{});renderer.render(street,camera);}
+  else if(streetBuilt){stepWalk();stepTourRide();if(controls.enabled)controls.update();ST.forEach(s=>{});renderer.render(street,camera);}
   requestAnimationFrame(loop);}
 document.querySelectorAll('#zoom button').forEach(b=>b.onclick=()=>{stopTour();const f=+b.dataset.z;const v=camera.position.clone().sub(controls.target);const L=Math.max(controls.minDistance||1.2,Math.min(controls.maxDistance||400,v.length()*f));camera.position.copy(controls.target).addScaledVector(v.normalize(),L);});
 setControls('globe');
-camera.position.copy(C).addScaledVector(TW,R*(isPhone()?3.6:2.4));controls.target.copy(C);camera.lookAt(C);
+camera.position.copy(C).addScaledVector(dirLL(98,33),R+(isPhone()?300:240)); // v3.20 從亞洲邊緣開鏡，縮短進歐洲時間（飛行感保留）controls.target.copy(C);camera.lookAt(C);
 setFilter('all',false);showHome();setNav();if(isPhone())foldPanel(true);loop();
-setTimeout(()=>$('#loading').classList.add('done'),150);
-// 開場：亞洲段 2 秒內快速帶過，進入歐洲放慢一倍看清國家（飛行感保留）
-if(!new URLSearchParams(location.search).get('s'))setTimeout(()=>{if(mode!=='map'||cur)return;flyTo(viewGlobe(dirLL(72,34),190),1050,()=>{viewName='europe';setNav();introFx(5600);flyTo(viewEurope(),5600,null,true);},true);},150);
+window.__timing={readyAt:+((performance.now()-(window.__t0||0))/1000).toFixed(2)};
+setTimeout(()=>$('#loading').classList.add('done'),80);
+// 開場：亞洲段快速帶過（目標打開 2 秒內進歐洲），進入歐洲放慢一倍看清國家（飛行感保留）；石板路場景延後閒置建立
+if(!new URLSearchParams(location.search).get('s'))setTimeout(()=>{if(mode!=='map'||cur)return;flyTo(viewGlobe(dirLL(58,38),185),650,()=>{viewName='europe';setNav();window.__timing.europeAt=+((performance.now()-(window.__t0||0))/1000).toFixed(2);introFx(5600);flyTo(viewEurope(),5600,()=>{setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(()=>buildStreet(),{timeout:8000});else buildStreet();},1200);window.__timing.europeDoneAt=+((performance.now()-(window.__t0||0))/1000).toFixed(2);},true);},true);},60);
+// 石板路場景在歐洲飛入完成後才閒置建立（見 intro 完成回呼），避免卡住開場動畫
 const qs=new URLSearchParams(location.search);
-if(qs.get("debug"))window.__st={camera,controls,path,PL,ST,street,THREE,SC,SCU,TOUR_T,buildTourPlan,inspectTour,tourVisit,tourOrder,measureTourStop};
+if(qs.get("debug"))window.__st={camera,controls,ST,THREE,TOUR_T,buildTourPlan,inspectTour,tourVisit,stopTour,tourOrder,measureTourStop,buildStreet,get path(){return path},get PL(){return PL},get street(){return street},get SC(){return SC}};
 window.__ready=true;
 if(qs.get('s')){const s=ST.find(x=>x.n==qs.get('s'));if(s){viewName='europe';setNav();setTimeout(()=>select(s,{done:s.v3&&qs.get('walk')!=='0'?()=>setTimeout(()=>enterStreet(s),500):null}),200);}}
 else setTimeout(()=>{if(!fly&&!cur){viewName='europe';setNav();flyTo(viewEurope(),2600);}},9000);

@@ -3,7 +3,7 @@
 // 參考照片來源與規則見 NOTES（efp/NOTES.md）。配色沿用 v44（粉／珊瑚／紅／橘）。
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {doric,ionic,corinthian,bake,paving,M,marble,pPink,pCoral,pRed,pOrange} from './athens.js?v=3.17';
+import {doric,ionic,corinthian,bake,paving,M,marble,pPink,pCoral,pRed,pOrange} from './athens.js?v=3.20';
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 export function synElev(D,z){const E=(D.TZ-z)/D.S;return E>=54?0.7:E<=40?0:0.7*(E-40)/14;}
 export function synRoute(D){return D.route.map(([x,y,z])=>V3(x,y,z));}
@@ -124,7 +124,7 @@ export function buildSyntagma({D,path,PL,grp,canvasTex,rr,FONT,photos}){
     const crown=new THREE.InstancedMesh(new THREE.SphereGeometry(0.85,12,9),new THREE.MeshStandardMaterial({roughness:.7}),N);const m4=new THREE.Matrix4(),col=new THREE.Color();
     const pal=[0x9fd58f,0xa8dcb5,0x8fcf9a,0xb9e3a0,0x9ccf8f,0xffcfa8];
     keep.forEach(([x,z,y],i)=>{const sc=0.85+rnd()*0.55;m4.makeScale(sc,sc,sc).setPosition(x,y+0.6*sc,z);trunk.setMatrixAt(i,m4);m4.makeScale(sc*1.05,sc*0.9,sc*1.05).setPosition(x,y+1.65*sc,z);crown.setMatrixAt(i,m4);crown.setColorAt(i,col.setHex(pal[i%pal.length]));});
-    trunk.castShadow=crown.castShadow=true;grp.add(trunk,crown);}
+    trunk.castShadow=crown.castShadow=true;trunk.userData.tree=1;crown.userData.tree=1;grp.add(trunk,crown);}
   // ---- 周邊建物（OSM 輪廓擠出；粉嫩新古典色）
   {const wt=T(winTex(canvasTex,'std')),gs=[],rs=[];const pal=[0xfbe6dc,0xf8d9d3,0xfde9cf,0xf3dcd6,0xf6e3ea,0xfff1e6];const c=new THREE.Color();
     for(const b of D.buildings){c.setHex(pal[b.k%pal.length]);gs.push(walls(b.p,b.y,b.h,[1.2,1.15],c.clone()));rs.push(roof(b.p,b.y+b.h,c.clone().offsetHSL(0,0.05,-0.08)));}
