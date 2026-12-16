@@ -93,7 +93,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
   #phead .date{font-size:13px;margin-top:4px}
   #tabs button{font-size:12px;padding:3px 2px;min-height:38px}
   #body{padding-bottom:calc(14px + var(--sab))}
-  #hint{bottom:auto;top:calc(118px + var(--sat));font-size:11px;padding:2px 8px}
+  #hint{bottom:auto;top:calc(118px + var(--sat));font-size:12px;padding:2px 8px}
   #hint span{display:none}
 }
 @media (max-width:760px) and (max-height:700px){
