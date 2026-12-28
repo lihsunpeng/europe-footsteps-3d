@@ -1569,7 +1569,8 @@ function renderChips(){
   data.stations.forEach(function(st){
     var b=document.createElement('button');
     b.className='chip';b.setAttribute('aria-pressed','false');
-    b.innerHTML=st.zh+'<span class="en">'+st.en+'</span>';
+    var DM={'以弗所':'2026-01-27','藍色清真寺與大巴扎':'2026-01-28','跨海大橋':'2026-01-28／06-11～14','伊斯坦堡・夏再訪':'2026-06-11～14','聖索菲亞大教堂':'2026-01-28／06-12','雅典首都區':'2026-01-22～02-15','衛城・帕德嫩神殿':'2026-02-03～04','憲法廣場':'2026-01-22～25','普拉卡老城':'2026-01-22～02-15','莫納斯提拉基':'2026-01-22～25','奧林匹亞宙斯神殿':'2026-01-22～25','國立考古博物館':'2026-02-04～06','比雷埃夫斯港':'2026-01-26～02-02','德爾菲':'2026-02-07～10','梅特歐拉':'2026-02-11～12','科孚島':'2026-01-30','聖托里尼':'重要建築補點・造訪日期待查','巴里':'2026-01-26～02-02 郵輪期間','阿爾貝羅貝洛・蘑菇屋':'2026-01-31','格但斯克灣集中區':'2026-06-21～07-01','格但斯克':'2026-06-21～25','索波特':'2026-06-26～27','格丁尼亞':'2026-06-26～27','海爾半島':'2026-06-28～07-01','西盤半島・第22站合照':'2026-06-28～07-01','馬爾堡':'2026-06-24','托倫':'2026-06-19','華沙':'2026-06-15～21','卡齊米日多爾尼':'2026-06-18','羅茲':'2026-06-20','弗羅茨瓦夫':'2026-06-22','克拉科夫':'2026-07-02～05','維利奇卡':'2026-07-04～06','奧斯威辛':'2026-07-06～09'};
+    b.innerHTML=st.zh+'<span class="en">'+st.en+'</span>'+(DM[st.zh]?'<span class="en" style="color:#b7791f;font-weight:800">📅 '+DM[st.zh]+'</span>':'');
     b.addEventListener('click',function(){
       boxEl.querySelectorAll('.chip').forEach(function(c){c.setAttribute('aria-pressed','false');});
       b.setAttribute('aria-pressed','true');
@@ -1797,7 +1798,7 @@ frame();
 <p style="font-size:14px;line-height:1.6">25站688張逐站逐張核對：照片歸正確地區分頁、城市與經緯度落點，點圖看原圖。25 stations, 688 photos verified by region, city and coordinates. Tap a photo for the original.</p>
 <div id="regtabs" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"></div>
 <div id="regbody"></div>
-<p style="font-size:13px"><a href="../?v=23" style="color:#ffd97a">← 回石板路25站 Back to 25 Stations</a> · <a href="https://lihsunpeng.github.io/lihsun-studio/?v=71" style="color:#ffd97a">🏠 回主網頁 Home</a> · v23 · 2026-12-28</p>
+<p style="font-size:13px"><a href="../?v=23" style="color:#ffd97a">← 回石板路25站 Back to 25 Stations</a> · <a href="https://lihsunpeng.github.io/lihsun-studio/?v=71" style="color:#ffd97a">🏠 回主網頁 Home</a> · v24 · 2026-12-28</p>
 </section>
 <script>
 fetch('../data/stations.json').then(r=>r.json()).then(d=>{
@@ -1808,6 +1809,7 @@ fetch('../data/stations.json').then(r=>r.json()).then(d=>{
   const total=sts.reduce((a,s)=>a+s.photos.length,0);
   body.innerHTML='<h3 style="font-size:19px">'+r[1]+'：'+sts.length+'站 '+total+'張</h3>'+sts.map(s=>
    '<article style="margin:18px 0"><h4 style="font-size:17px;margin:6px 0">第'+s.n+'站 '+s.zh+' '+s.en+'</h4>'+
+   '<p style="font-size:15px;margin:2px 0;color:#ffd97a;font-weight:800">📅 造訪日期 Visit date：'+(s.date||'待查 To be verified')+'</p>'+
    '<p style="font-size:13.5px;margin:2px 0">'+s.country+' '+s.countryEn+' · '+s.loc+' · 📍'+s.lat+', '+s.lon+' · '+s.photos.length+'張 photos</p>'+
    '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px">'+
    s.photos.map(p=>'<a href="../'+p.f+'" target="_blank" rel="noopener" title="'+(p.cap||'')+' '+(p.gps?p.gps.join(', '):'')+'"><img loading="lazy" src="../'+p.t+'" alt="'+(p.cap||s.zh)+'" style="width:100%;height:92px;object-fit:cover;border-radius:8px;display:block"></a>').join('')+
