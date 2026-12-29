@@ -221,3 +221,6 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
   #zoom{top:calc(248px + var(--sat))}
   #tourtoast{top:calc(204px + var(--sat))}
 }
+
+/* v26 手機目前站名標籤放大強調（外部檢查建議） */
+@media (max-width:760px){.lab.sel{font-size:14px;padding:4px 10px;border-width:2px;box-shadow:0 3px 8px #1e4d3b55;z-index:4}.lab.sel .e{font-size:13px}.lab.sel .d{font-size:13px}}
