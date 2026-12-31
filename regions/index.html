@@ -9,282 +9,358 @@
 <style>
   :root{
     --bg:#e9ede8; --panel:#f7f8f4; --ink:#17302d; --muted:#4d625e;
-    --line:#c3cec6; --teal:#14635d; --teal-deep:#0d4742; --gold:#a87b24;
+    --line:#c3cec6; --teal:#14635d; --teal-deep:#0d4742; --gold:#9a6912;
     --gold-soft:#e7d9b4; --chip:#eef1ea; --chip-on:#14635d; --chip-on-ink:#ffffff;
     --shadow:0 10px 30px rgba(18,48,45,.16);
+    --dock-bg:#0d2024; --dock-border:#23444b; --dock-ink:#eef5f2;
+    --dock-chip:#173339; --dock-chip-bd:#315a63; --dock-gold:#9a6912;
   }
   @media (prefers-color-scheme: dark){
     :root{
       --bg:#0c191b; --panel:#122527; --ink:#ecf2ec; --muted:#a9beb4;
-      --line:#2a4446; --teal:#3fae9f; --teal-deep:#7fd0c0; --gold:#d9ae55;
+      --line:#2a4446; --teal:#3fae9f; --teal-deep:#7fd0c0; --gold:#b57d18;
       --gold-soft:#3a3320; --chip:#173133; --chip-on:#1d7a6e; --chip-on-ink:#ffffff;
       --shadow:0 10px 30px rgba(0,0,0,.45);
     }
   }
   *{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
   body{
     margin:0; background:var(--bg); color:var(--ink);
     font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
-    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
   }
-  .wrap{max-width:1180px;margin:0 auto;padding:14px 14px 34px}
-  .topnav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
-  .topnav a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:7px 14px;border-radius:999px;
-    border:2px solid var(--teal);background:var(--panel);color:var(--ink);font-weight:800;font-size:15px;text-decoration:none}
-  .topnav a .en{color:var(--muted);font-weight:700}
-  .topnav a.home{background:var(--teal);color:#fff}.topnav a.home .en{color:#d7ece4}
-  .topnav .spacer{flex:1}
-  .stage-caption .zh{word-break:keep-all}
-  .en{font-size:13px;letter-spacing:.02em}
-  button{font:inherit;cursor:pointer;min-height:44px}
-  button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,a:focus-visible{outline:3px solid #ffd978;outline-offset:2px}
 
-  /* ── 三地區分頁：字體即結構 ─────────────────────────── */
-  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:2px 0 12px}
-  .tab{
-    border:2px solid var(--line);background:var(--panel);color:var(--ink);
-    border-radius:14px;padding:12px 10px 10px;text-align:left;line-height:1.25;
-    transition:border-color .18s, background .18s, transform .18s;
+  /* ── 第一屏：上方 80%+ 純淨 3D 舞台 ＋ 下方 <=20% 統一控制 Dock（2026-12-31 SOP） ── */
+  .hero-3d{
+    position:relative; width:100%; height:100vh; height:100dvh; min-height:540px;
+    display:flex; flex-direction:column; overflow:hidden; background:#0e2a30;
   }
-  .tab .zh{display:block;font-family:"Noto Serif TC","Songti TC",serif;font-weight:900;
-    font-size:clamp(21px,4.6vw,34px);letter-spacing:.06em}
-  .tab .en{display:block;margin-top:3px;color:var(--muted);font-weight:700;
-    text-transform:uppercase;letter-spacing:.14em}
-  .tab .mix{display:block;margin-top:7px;font-size:14px;color:var(--muted);line-height:1.45}
-  .tab .mix .en{font-size:13px}
-  .tab[aria-selected="true"]{border-color:var(--teal);background:var(--gold-soft);
-    box-shadow:var(--shadow)}
-  .tab[aria-selected="true"] .en{color:var(--teal-deep)}
-  .tab:active{transform:scale(.985)}
-
-  /* ── 3D 舞台 ─────────────────────────────────────────── */
-  .stage{position:relative;border-radius:18px;overflow:hidden;box-shadow:var(--shadow);
-    border:1px solid var(--line);background:#0e2a30}
-  #gl{display:block;width:100%;height:min(64vh,620px);min-height:380px;touch-action:none;cursor:grab}
+  .stage{
+    position:relative; flex:1 1 80%; min-height:80%; width:100%;
+    overflow:hidden; background:#0e2a30;
+  }
+  #gl{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
   #gl:active{cursor:grabbing}
-  .stage-caption{
-    position:absolute;left:12px;bottom:12px;max-width:min(78%,520px);
-    background:rgba(8,30,32,.78);color:#f2f5ee;border-radius:12px;padding:9px 13px;
-    backdrop-filter:blur(4px);pointer-events:none;line-height:1.4;
+  #errbox{
+    display:none;position:absolute;inset:auto 12px 12px 12px;background:#5c1a12;color:#ffe9e2;
+    border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5;z-index:20;
   }
-  .stage-caption .zh{font-family:"Noto Serif TC","Songti TC",serif;font-weight:900;font-size:19px;letter-spacing:.05em}
-  .stage-caption .en{display:block;color:#cfe3d8;margin-top:1px}
-  .drag-hint{
-    position:absolute;right:12px;top:12px;background:rgba(8,30,32,.66);color:#e8f0e6;
-    border-radius:999px;padding:6px 12px;font-size:13px;pointer-events:none;line-height:1.35;text-align:center;
-  }
-  .drag-hint .en{font-size:13px;color:#cfe3d8}
-  #errbox{display:none;position:absolute;inset:auto 12px 12px 12px;background:#5c1a12;color:#ffe9e2;
-    border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5;z-index:5}
 
-  /* ── 工具列（在作品下方，不遮畫面）──────────────────── */
-  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:12px 0 4px}
-  .tool-btn{
-    border:2px solid var(--teal);background:var(--panel);color:var(--ink);
-    border-radius:12px;padding:8px 16px;font-weight:800;font-size:16px;line-height:1.3;text-align:center;
+  /* ── 下方 20% 統一控制 Dock ──────────────────────────────────────── */
+  .dock{
+    position:relative; flex:0 0 auto; max-height:20%; width:100%;
+    background:var(--dock-bg); color:var(--dock-ink);
+    border-top:1px solid var(--dock-border);
+    padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));
+    display:flex; flex-direction:column; justify-content:center; gap:5px;
+    z-index:15;
   }
-  .tool-btn .en{display:block;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
-  .tool-btn.primary{background:var(--teal);color:#fff}
-  .tool-btn.primary .en{color:#d7ece4}
-  .layers{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
-  .layers .lab{font-weight:900;font-size:15px;line-height:1.3}
-  .layers .lab .en{display:block;font-size:13px;color:var(--muted);font-weight:700}
-  .layer-btn{
-    border:2px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;
-    padding:7px 15px;font-weight:800;font-size:15px;line-height:1.3;
+  .dock-progress{
+    position:absolute; top:0; left:0; right:0; height:3px; background:rgba(255,255,255,.12);
+    overflow:hidden; pointer-events:none;
   }
-  .layer-btn .en{display:block;font-size:13px;font-weight:700;color:var(--muted)}
-  .layer-btn[aria-pressed="true"]{background:var(--chip-on);border-color:var(--chip-on);color:var(--chip-on-ink)}
-  .layer-btn[aria-pressed="true"] .en{color:#d7ece4}
-  .layer-note{width:100%;margin:2px 0 0;color:var(--muted);font-size:14.5px;line-height:1.55}
-  .layer-note .en{color:var(--muted)}
-  /* 郵輪視角控制（希義分頁專用，工具列內不遮畫面） */
-  .cruise-controls{display:none;flex-wrap:wrap;gap:8px;align-items:center;width:100%}
-  .cruise-controls.on{display:flex}
-  .cruise-controls .lab{font-weight:900;font-size:15px;line-height:1.3}
-  .cruise-controls .lab .en{display:block;font-size:13px;color:var(--muted);font-weight:700}
-  .cruise-btn{border:2px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;
-    padding:7px 16px;font-weight:800;font-size:15.5px;line-height:1.3}
-  .cruise-btn .en{display:block;font-size:13px;font-weight:700;color:var(--muted)}
-  .cruise-btn[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
-  .cruise-btn[aria-pressed="true"] .en{color:#d7ece4}
+  .dock-progress .fill{height:100%;width:0%;background:#f0b440;transition:width .2s linear}
 
-  /* ── A+B 混搭說明 ────────────────────────────────────── */
-  .mixgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 4px}
-  .mixcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
-  .mixcard .tag{display:inline-block;font-weight:900;font-size:14px;letter-spacing:.08em;
-    color:var(--teal-deep);border:2px solid var(--teal);border-radius:999px;padding:3px 12px;margin-bottom:9px}
-  .mixcard h2{margin:0 0 2px;font-family:"Noto Serif TC","Songti TC",serif;font-size:23px;letter-spacing:.04em}
-  .mixcard h2 .en{display:block;font-family:"Noto Sans TC",sans-serif;font-size:13.5px;color:var(--muted);
-    font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-top:2px}
-  .mixcard p{margin:8px 0 0;font-size:16px;line-height:1.65}
-  .mixcard p .en{color:var(--muted);line-height:1.55}
+  .dock-row{
+    display:flex; align-items:center; gap:6px; min-width:0;
+  }
+  .dock-row.scroll-x{
+    flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden;
+    scrollbar-width:none; -webkit-overflow-scrolling:touch;
+  }
+  .dock-row.scroll-x::-webkit-scrollbar{display:none}
 
-  /* ── 站點 ────────────────────────────────────────────── */
-  .stations-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:22px 0 10px}
-  .stations-head h2{margin:0;font-family:"Noto Serif TC","Songti TC",serif;font-size:24px;letter-spacing:.05em}
-  .stations-head .en{color:var(--muted);font-weight:700}
-  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  /* Row 1: 導覽＋三地區分頁＋精簡控制 */
+  .dock-nav{height:34px}
+  .dlink,.dtab,.dctrl{
+    flex:0 0 auto; white-space:nowrap; display:inline-flex; align-items:center; gap:4px;
+    height:32px; padding:0 10px; border-radius:999px; font-size:13px; font-weight:800;
+    text-decoration:none; border:1.5px solid var(--dock-chip-bd);
+    background:var(--dock-chip); color:var(--dock-ink); line-height:1;
+  }
+  .dlink.home{background:#14635d;border-color:#2a9488;color:#fff}
+  .dtab[aria-selected="true"]{background:#f0b440;border-color:#ffd978;color:#0c2024}
+  .dctrl.primary{background:#14635d;border-color:#2a9488;color:#fff}
+  .dctrl[aria-pressed="true"]{background:#1c7a70;border-color:#4ec5b7;color:#fff}
+  .dock-sep{flex:0 0 1px;width:1px;height:18px;background:#2a4f57;margin:0 2px}
+  .cruise-inline{display:none;align-items:center;gap:5px;flex:0 0 auto}
+  .cruise-inline.on{display:inline-flex}
+
+  /* Row 2: 當前站點狀態＋醒目「看照片」主按鈕 */
+  .dock-mid{
+    justify-content:space-between; gap:8px; min-height:44px;
+  }
+  .dock-status{
+    min-width:0; flex:1 1 auto; display:flex; flex-direction:column; justify-content:center;
+    line-height:1.25;
+  }
+  .dock-city{
+    font-size:15px; font-weight:900; color:#ffffff;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .dock-city .en{font-size:12px;font-weight:600;color:#a8c7c1;margin-left:6px}
+  .dock-meta{
+    font-size:12px; color:#ffd978; font-weight:700;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .dock-photo-btn{
+    flex:0 0 auto; white-space:nowrap; min-height:44px; padding:0 14px;
+    border-radius:999px; border:2px solid #ffe49e;
+    background:#f0b440; color:#0b1e22; font-weight:900; font-size:14.5px;
+    display:inline-flex; align-items:center; gap:5px;
+    box-shadow:0 2px 10px rgba(0,0,0,.35);
+  }
+  .dock-photo-btn:active{transform:scale(.97)}
+  .dock-photo-btn:disabled{opacity:.5;cursor:default}
+
+  /* Row 3: 15 個城市單行橫向捲動列 */
+  .chips{
+    display:flex; flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden;
+    gap:7px; align-items:center; min-height:46px; padding:1px 0;
+    scrollbar-width:none; -webkit-overflow-scrolling:touch;
+  }
+  .chips::-webkit-scrollbar{display:none}
   .chip{
-    border:2px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;
-    padding:7px 15px;font-weight:800;font-size:15.5px;line-height:1.3;
+    flex:0 0 auto; white-space:nowrap; min-height:44px; padding:6px 13px;
+    border-radius:999px; border:1.5px solid var(--dock-chip-bd);
+    background:var(--dock-chip); color:var(--dock-ink);
+    font-weight:800; font-size:14px; line-height:1.2;
+    display:inline-flex; align-items:center; gap:6px;
+    transition:background .15s, border-color .15s;
   }
-  .chip .en{font-size:13px;font-weight:700;color:var(--muted);margin-left:6px}
-  .chip[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#fff}
-  .chip[aria-pressed="true"] .en{color:#f7ecd2}
+  .chip .en{font-size:12px;font-weight:600;color:#a8c7c1}
+  .chip .date{font-size:12px;font-weight:800;color:#ffd978}
+  .chip[aria-pressed="true"]{
+    background:var(--dock-gold); border-color:#ffe08a; color:#ffffff;
+    box-shadow:0 0 0 1px rgba(255,224,138,.45);
+  }
+  .chip[aria-pressed="true"] .en{color:#fff4d6}
+  .chip[aria-pressed="true"] .date{color:#ffffff;font-weight:900}
+
+  /* ── 城市專屬照片抽屜／Modal ─────────────────────────────────────── */
+  .modal-bg{
+    position:fixed; inset:0; z-index:200; background:#0b1a1f; color:#f2f6f4;
+    display:flex; flex-direction:column;
+  }
+  .modal-bg[hidden]{display:none}
+  .modal-head{
+    flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:12px 14px; border-bottom:1px solid #23444b; background:#10262c;
+  }
+  .modal-title{min-width:0;flex:1}
+  .modal-title h2{margin:0;font-size:18px;font-weight:900;color:#fff;line-height:1.25}
+  .modal-title .sub{font-size:13px;color:#ffd978;font-weight:700;margin-top:2px}
+  .modal-close{
+    flex:0 0 auto; min-height:44px; padding:0 14px; border-radius:999px;
+    border:1.5px solid #3c6b75; background:#1a3d45; color:#fff; font-weight:800; font-size:14px;
+  }
+  .modal-body{
+    flex:1 1 auto; overflow-y:auto; padding:14px; -webkit-overflow-scrolling:touch;
+  }
+  .modal-grid{
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(165px,1fr)); gap:10px;
+    max-width:1180px; margin:0 auto;
+  }
+  .modal-card{
+    margin:0; background:#132c33; border:1px solid #23444b; border-radius:12px;
+    overflow:hidden; cursor:pointer; display:flex; flex-direction:column;
+  }
+  .modal-card img{
+    display:block; width:100%; aspect-ratio:4/3; object-fit:cover; background:#0c1e24;
+  }
+  .modal-card figcaption{
+    padding:7px 9px 9px; font-size:13px; line-height:1.38; color:#eef5f2;
+  }
+  .modal-card figcaption .day{display:block;font-size:11.5px;color:#ffd978;font-weight:700;margin-bottom:2px}
+  .modal-card figcaption .en{display:block;font-size:12px;color:#a8c7c1;margin-top:2px}
+
+  /* ── 高解析原圖燈箱 Lightbox ─────────────────────────────────────── */
+  .lb{
+    position:fixed; inset:0; z-index:300; background:#060e11; color:#fff;
+    display:flex; flex-direction:column;
+  }
+  .lb[hidden]{display:none}
+  .lb-bar{
+    flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:10px 14px; background:#0d2024; border-bottom:1px solid #23444b;
+  }
+  .lb-cnt{font-size:14px;font-weight:800;color:#ffd978}
+  .lb-tools{display:flex;gap:8px}
+  .lb-tools button{
+    min-height:44px; min-width:44px; padding:0 12px; border-radius:999px;
+    border:1.5px solid #3c6b75; background:#1a3d45; color:#fff; font-weight:800; font-size:14px;
+  }
+  .lb-stage{
+    flex:1 1 auto; display:flex; align-items:center; justify-content:center;
+    overflow:hidden; padding:10px;
+  }
+  .lb-stage img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+  .lb-cap{
+    flex:0 0 auto; padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));
+    background:#0d2024; border-top:1px solid #23444b; font-size:14px; line-height:1.45;
+  }
+  .lb-cap .en{display:block;font-size:12.5px;color:#a8c7c1;margin-top:2px}
+
+  /* ── 下方延伸區（A+B 說明、當前站點詳情、土耳其匯集、全部照片總覽） ── */
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 14px 36px}
+  .subnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+  .subnav a{
+    display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:7px 14px;
+    border-radius:999px;border:2px solid var(--teal);background:var(--panel);
+    color:var(--ink);font-weight:800;font-size:14px;text-decoration:none;
+  }
+  .subnav a .en{font-size:12.5px;color:var(--muted)}
   .info{
-    margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
-    padding:16px 18px;line-height:1.65;font-size:16px;
+    margin:0 0 16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:16px 18px;line-height:1.65;font-size:15.5px;
   }
   .info h3{margin:0 0 4px;font-family:"Noto Serif TC","Songti TC",serif;font-size:21px}
   .info h3 .en{font-family:"Noto Sans TC",sans-serif;font-size:13.5px;color:var(--muted);margin-left:8px;font-weight:700}
   .info p{margin:4px 0}
-  .info .en-line{color:var(--muted)}
-  footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);
-    color:var(--muted);font-size:14px;line-height:1.65}
-  footer .en{font-size:13px}
-
-  .journey{position:absolute;right:12px;bottom:12px;width:min(300px,52vw);
-    background:rgba(8,30,32,.78);color:#f2f5ee;border-radius:12px;padding:9px 13px;
-    backdrop-filter:blur(4px);pointer-events:none;line-height:1.4}
-  .journey .jlab{font-weight:900;font-size:15px}
-  .journey .jlab .en{color:#cfe3d8;font-weight:700}
-  .journey .track{height:8px;border-radius:99px;background:rgba(255,255,255,.25);margin-top:7px;overflow:hidden}
-  .journey .fill{height:100%;width:0%;border-radius:99px;background:#e8a04a;transition:width .2s linear}
-  .gallery{margin-top:26px}
-  .gallery-head h2{margin:0;font-family:"Noto Serif TC","Songti TC",serif;font-size:26px;letter-spacing:.05em}
-  .gallery-head p{margin:6px 0 0;font-size:16px;line-height:1.65}
-  .gallery-head .en{color:var(--muted)}
-  .lead{margin:16px 0 6px;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .info .en-line{color:var(--muted);font-size:13.5px}
+  .layer-note{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.55}
+  .mixgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 4px}
+  .mixcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+  .mixcard .tag{display:inline-block;font-weight:900;font-size:13px;letter-spacing:.08em;
+    color:var(--teal-deep);border:2px solid var(--teal);border-radius:999px;padding:3px 12px;margin-bottom:8px}
+  .mixcard h2{margin:0 0 2px;font-family:"Noto Serif TC","Songti TC",serif;font-size:22px;letter-spacing:.04em}
+  .mixcard h2 .en{display:block;font-family:"Noto Sans TC",sans-serif;font-size:13px;color:var(--muted);
+    font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-top:2px}
+  .mixcard p{margin:8px 0 0;font-size:15px;line-height:1.65}
+  .mixcard p .en{color:var(--muted);font-size:13px;line-height:1.55}
+  .gallery{margin-top:24px}
+  .gallery-head h2{margin:0;font-family:"Noto Serif TC","Songti TC",serif;font-size:24px}
+  .gallery-head p{margin:6px 0 0;font-size:15px;line-height:1.65}
+  .gallery-head .en{color:var(--muted);font-size:13px}
+  .lead{margin:14px 0 6px;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
   .lead a{display:block}
-  .lead img{display:block;width:100%;max-height:520px;object-fit:cover}
-  .lead figcaption{padding:12px 16px;font-size:16px;line-height:1.55}
-  .lead figcaption .en{color:var(--muted)}
-  .tr-group{margin-top:26px}
+  .lead img{display:block;width:100%;max-height:480px;object-fit:cover}
+  .lead figcaption{padding:12px 16px;font-size:15px;line-height:1.55}
+  .tr-group{margin-top:22px}
   .tr-group-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
-  .tr-group-head h3{margin:0;font-family:"Noto Serif TC","Songti TC",serif;font-size:22px;letter-spacing:.04em}
-  .tr-group-head .meta{color:var(--muted);font-size:14.5px;line-height:1.5}
-  .tr-group-head .meta .en{font-size:13px}
-  .tr-btns{display:flex;flex-wrap:wrap;gap:9px;margin:11px 0 13px}
+  .tr-group-head h3{margin:0;font-family:"Noto Serif TC","Songti TC",serif;font-size:20px}
+  .tr-group-head .meta{color:var(--muted);font-size:14px;line-height:1.5}
+  .tr-btns{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0 12px}
   .tr-btn{flex:1 1 200px;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    min-height:52px;border-radius:12px;padding:9px 14px;font-weight:900;font-size:16.5px;
-    text-decoration:none;text-align:center;line-height:1.3}
-  .tr-btn .en{font-size:13px;font-weight:700}
-  .tr-btn.photo{background:var(--teal);color:#fff}
-  .tr-btn.photo .en{color:#d7ece4}
+    min-height:48px;border-radius:12px;padding:8px 14px;font-weight:900;font-size:15px;text-decoration:none;text-align:center}
+  .tr-btn .en{font-size:12.5px;font-weight:700}
+  .tr-btn.photo{background:var(--teal);color:#fff}.tr-btn.photo .en{color:#d7ece4}
   .tr-btn.source{border:2px solid var(--teal);background:var(--panel);color:var(--ink)}
-  .tr-btn.source .en{color:var(--muted)}
-  .photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
-  .photo-grid figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+  .photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+  .photo-grid figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
   .photo-grid a{display:block;color:inherit;text-decoration:none}
   .photo-grid img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--chip)}
-  .photo-grid figcaption{padding:8px 11px 10px;font-size:14.5px;line-height:1.45}
-  .photo-grid figcaption .en{display:block;color:var(--muted);font-size:13px;margin-top:1px}
-  .photo-grid .kind{display:inline-block;font-weight:900;font-size:13px;color:var(--teal-deep);
-    border:1.5px solid var(--teal);border-radius:99px;padding:1px 8px;margin-bottom:5px}
+  .photo-grid figcaption{padding:8px 10px;font-size:14px;line-height:1.4}
+  .photo-grid figcaption .en{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+  .photo-grid .kind{display:inline-block;font-weight:900;font-size:12px;color:var(--teal-deep);border:1.5px solid var(--teal);border-radius:99px;padding:1px 8px;margin-bottom:4px}
+  footer{margin-top:24px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px;line-height:1.6}
+
   @media (max-width:720px){
-    .photo-grid{grid-template-columns:repeat(2,1fr);gap:9px}
-    .photo-grid figcaption{font-size:13.5px;padding:7px 9px 9px}
-    .journey{width:min(230px,58vw)}
-    .stage-caption{bottom:auto;top:10px;left:10px;max-width:calc(100% - 20px);padding:7px 11px}
-    .stage-caption .zh{font-size:16px}
-  }
-  @media (max-width:720px){
-    .wrap{padding:10px 10px 30px}
-    .tabs{gap:7px}
-    .tab{padding:10px 8px 8px;border-radius:12px}
-    .tab .mix{display:none}
-    #gl{height:38vh;height:38dvh;min-height:260px}
-    .topnav{gap:6px}.topnav a{min-height:44px;padding:5px 10px;font-size:14px}
-    .topnav .spacer{display:none}
-    .toolbar{margin-top:8px;gap:7px}
-    .cruise-controls{order:-1}
-    .cruise-btn{padding:6px 11px;font-size:14.5px}
-    .stage-caption{display:none}
-    .journey{right:10px;left:10px;bottom:10px;width:auto}
-    .topnav{display:grid;grid-template-columns:repeat(6,1fr)}
-    .topnav a:first-child{grid-column:span 4}
-    .topnav a.home{grid-column:span 2}
-    .topnav a{grid-column:span 2;font-size:13.5px;white-space:nowrap;letter-spacing:-.02em}
-    .topnav a .en{display:none;font-size:12px}
-    .topnav a.home .en,.topnav a:first-child .en{display:inline}
-    .topnav a{justify-content:center;padding:5px 4px;gap:4px}
-    .tab .zh{font-size:19px}
+    .dock{padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px));gap:4px}
+    .dock-nav{height:32px}
+    .dlink,.dtab,.dctrl{height:30px;padding:0 9px;font-size:12.5px}
+    .dock-city{font-size:14px}
+    .dock-city .en{display:none}
+    .dock-photo-btn{padding:0 12px;font-size:13.5px}
+    .chip{padding:5px 11px;font-size:13.5px}
+    .modal-grid{grid-template-columns:repeat(2,1fr);gap:8px}
     .mixgrid{grid-template-columns:1fr}
-    .layers{margin-left:0;width:100%}
-    .stage-caption{max-width:calc(100% - 24px)}
-    .drag-hint{display:none}
+    .photo-grid{grid-template-columns:repeat(2,1fr);gap:8px}
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <nav class="topnav" aria-label="頁面導覽 Page navigation">
-    <a href="../?v=26">← 回石板路 25 站 <span class="en">Back to 25 Stations</span></a>
-    <a class="home" href="https://lihsunpeng.github.io/lihsun-studio/?v=78">🏠 回主網頁 <span class="en">Home</span></a>
-    <span class="spacer"></span>
-    <a href="../?v=26#x-motion">✦ 導覽小人 <span class="en">Guide</span></a>
-    <a href="../?v=26#x-color">● 色彩計劃 <span class="en">Color Plan</span></a>
-    <a href="../?v=26#x-mind">✣ 心智圖 <span class="en">Mind Map</span></a>
-  </nav>
 
-  <!-- 三地區分頁 -->
-  <nav class="tabs" role="tablist" aria-label="三地區分頁 Three regions">
-    <button class="tab" role="tab" id="tab-turkiye" aria-selected="true" data-region="turkiye">
-      <span class="zh">土耳其</span><span class="en">Türkiye</span>
-      <span class="mix">石板路往前走 → 聖索菲亞 × 穹頂年輪<br><span class="en">Walk to Hagia Sophia × Dome Rings</span></span>
-    </button>
-    <button class="tab" role="tab" id="tab-greece" aria-selected="false" data-region="greece">
-      <span class="zh">希臘・義大利</span><span class="en">Greece &amp; Italy</span>
-      <span class="mix">郵輪逐港靠岸 × 甲板視角 × 雅典首都區展開<br><span class="en">Port-by-Port Cruise × Deck View × Athens Inset</span></span>
-    </button>
-    <button class="tab" role="tab" id="tab-poland" aria-selected="false" data-region="poland">
-      <span class="zh">波蘭</span><span class="en">Poland</span>
-      <span class="mix">國界全圖 × 14 城市／地點＋灣區入口 × 點城飛城<br><span class="en">Full Border Map × All 14 Cities &amp; Places × Tap to Fly</span></span>
-    </button>
-  </nav>
-
-  <!-- 真 3D 舞台 -->
+<!-- 第一屏：上方 80%+ 純淨 3D 舞台 ＋ 下方 <=20% 統一控制 Dock -->
+<main class="hero-3d" aria-label="3D 互動檢視與底部控制列">
   <section class="stage" aria-label="3D 場景 3D scene">
     <canvas id="gl"></canvas>
-    <div class="drag-hint">拖曳轉視角・雙指縮放<br><span class="en">Drag to look · Pinch to zoom</span></div>
-    <div class="stage-caption">
-      <span class="zh" id="cap-zh">博斯普魯斯飛行 × 穹頂馬賽克年輪</span>
-      <span class="en" id="cap-en">Bosphorus Strait Flight × Dome Mosaic Rings</span>
-    </div>
-    <div class="journey" id="journey">
-      <span class="jlab" id="journey-lab">往前走 → 聖索菲亞 <span class="en">Walking to Hagia Sophia</span></span>
-      <div class="track"><div class="fill" id="journey-fill"></div></div>
-    </div>
     <div id="errbox" role="alert"></div>
   </section>
 
-  <!-- 工具列 -->
-  <div class="toolbar">
-    <button class="tool-btn primary" id="btn-fly" aria-pressed="true">
-      <span id="fly-zh">暫停飛行</span><span class="en" id="fly-en">Pause flight</span>
-    </button>
-    <button class="tool-btn" id="btn-reset">視角重置<span class="en">Reset view</span></button>
-    <div class="layers" role="group" aria-label="歷次造訪累積分層 Visit layers">
-      <span class="lab">歷次造訪累積<span class="en">Visit layers, stacked</span></span>
-      <button class="layer-btn" data-layer="1" aria-pressed="false">第 1 層<span class="en">Layer 1 only</span></button>
-      <button class="layer-btn" data-layer="2" aria-pressed="false">累積 2 層<span class="en">Up to layer 2</span></button>
-      <button class="layer-btn" data-layer="3" aria-pressed="true">全部累積<span class="en">All layers</span></button>
+  <section class="dock" aria-label="3D 控制列與站點選單">
+    <div class="dock-progress" id="dock-progress"><div class="fill" id="journey-fill"></div></div>
+
+    <!-- Row 1: 導覽、三地區分頁、飛行與圖層控制 -->
+    <div class="dock-row dock-nav scroll-x">
+      <a class="dlink" href="../?v=27">← 25站</a>
+      <a class="dlink home" href="https://lihsunpeng.github.io/lihsun-studio/?v=78">🏠 主頁</a>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button class="dtab tab" role="tab" id="tab-turkiye" aria-selected="false" data-region="turkiye">土耳其</button>
+      <button class="dtab tab" role="tab" id="tab-greece" aria-selected="false" data-region="greece">希臘・義大利</button>
+      <button class="dtab tab" role="tab" id="tab-poland" aria-selected="false" data-region="poland">波蘭</button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button class="dctrl primary" id="btn-fly" aria-pressed="true"><span id="fly-zh">⏸ 暫停</span></button>
+      <button class="dctrl" id="btn-reset">↺ 重置</button>
+      <button class="dctrl" id="btn-layer" data-layer="3">圖層：全部</button>
+      <span class="cruise-inline" id="cruise-controls" role="group" aria-label="郵輪視角">
+        <span class="dock-sep" aria-hidden="true"></span>
+        <button class="dctrl cruise-btn" data-cruise="follow" aria-pressed="true">跟船</button>
+        <button class="dctrl cruise-btn" data-cruise="deck" aria-pressed="false">甲板</button>
+        <button class="dctrl cruise-btn" data-cruise="overview" aria-pressed="false">全景</button>
+        <button class="dctrl" id="port-prev">◀ 上港</button>
+        <button class="dctrl" id="port-next">下港 ▶</button>
+        <button class="dctrl" id="cruise-slow" aria-pressed="false">慢速</button>
+      </span>
+      <button class="dctrl" id="btn-details">說明 ▾</button>
     </div>
-    <p class="layer-note" id="layer-note"></p>
-    <div class="cruise-controls" id="cruise-controls" role="group" aria-label="郵輪視角 Cruise camera">
-      <span class="lab">郵輪視角<span class="en">Cruise camera</span></span>
-      <button class="cruise-btn" data-cruise="follow" aria-pressed="true">穩定跟船<span class="en">Steady follow</span></button>
-      <button class="cruise-btn" data-cruise="deck" aria-pressed="false">甲板視角<span class="en">On deck</span></button>
-      <button class="cruise-btn" data-cruise="overview" aria-pressed="false">全景地圖<span class="en">Map overview</span></button>
-      <button class="cruise-btn" id="port-prev">◀ 上一港<span class="en">Previous port</span></button>
-      <button class="cruise-btn" id="port-next">下一港 ▶<span class="en">Next port</span></button>
-      <button class="cruise-btn" id="cruise-slow" aria-pressed="false">慢速<span class="en">Slow</span></button>
+
+    <!-- Row 2: 當前城市名稱、日期與醒目「看照片」主按鈕 -->
+    <div class="dock-row dock-mid">
+      <div class="dock-status">
+        <div class="dock-city" id="dock-city">波蘭全圖 <span class="en">Poland</span></div>
+        <div class="dock-meta" id="dock-meta">點下方城市或 3D 地名飛過去・可拖曳旋轉縮放</div>
+      </div>
+      <button class="dock-photo-btn" id="btn-photos">📷 看照片 (<span id="dock-count">383</span>)</button>
+    </div>
+
+    <!-- Row 3: 15 城市單行橫向捲動列 -->
+    <div class="chips" id="chips" role="group" aria-label="城市站點清單"></div>
+  </section>
+</main>
+
+<!-- 城市專屬照片抽屜 Modal -->
+<div class="modal-bg" id="photo-modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-h2">
+  <div class="modal-head">
+    <div class="modal-title">
+      <h2 id="modal-h2">城市照片</h2>
+      <div class="sub" id="modal-sub"></div>
+    </div>
+    <button class="modal-close" id="modal-close">✕ 關閉回到 3D</button>
+  </div>
+  <div class="modal-body">
+    <div class="modal-grid" id="modal-grid"></div>
+  </div>
+</div>
+
+<!-- 高解析原圖燈箱 Lightbox -->
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="原圖檢視">
+  <div class="lb-bar">
+    <span class="lb-cnt" id="lb-cnt">1 / 1</span>
+    <div class="lb-tools">
+      <button id="lb-prev" aria-label="上一張">◀ 上一張</button>
+      <button id="lb-next" aria-label="下一張">下一張 ▶</button>
+      <button id="lb-close" aria-label="關閉">✕ 關閉</button>
     </div>
   </div>
+  <div class="lb-stage"><img id="lb-img" alt=""></div>
+  <div class="lb-cap" id="lb-cap"></div>
+</div>
 
-  <!-- A+B 混搭說明 -->
+<!-- 下方延伸說明與全部照片總覽（不干擾第一屏 3D 體驗） -->
+<div class="wrap" id="below-fold">
+  <nav class="subnav" aria-label="延伸導覽">
+    <a href="../?v=27">← 回石板路 25 站 <span class="en">25 Stations</span></a>
+    <a href="../?v=27#x-motion">✦ 導覽小人 <span class="en">Guide</span></a>
+    <a href="../?v=27#x-color">● 色彩計劃 <span class="en">Color Plan</span></a>
+    <a href="../?v=27#x-mind">✣ 心智圖 <span class="en">Mind Map</span></a>
+  </nav>
+
+  <article class="info" id="info" aria-live="polite"></article>
+  <p class="layer-note" id="layer-note"></p>
+
   <section class="mixgrid" aria-label="A 加 B 混搭說明 How A and B mix">
     <article class="mixcard">
       <span class="tag">A 風格 STYLE A</span>
@@ -298,139 +374,139 @@
     </article>
   </section>
 
-  <!-- 站點 -->
-  <div class="stations-head">
-    <h2 id="stations-title">站點</h2>
-    <span class="en" id="stations-sub">點站點，鏡頭飛過去停下 · Tap a stop and the camera flies there</span>
-  </div>
-  <div class="chips" id="chips"></div>
-  <article class="info" id="info" aria-live="polite"></article>
-
-  <!-- 土耳其照片全匯集：原石板路 25 站中的土耳其 3 站 -->
+  <!-- 土耳其照片全匯集 -->
   <section class="gallery" id="tr-gallery" aria-label="土耳其照片全匯集 All Türkiye photos">
     <div class="gallery-head">
       <h2>土耳其照片全匯集</h2>
-      <p>原石板路 25 站裡，土耳其共 <strong>3 站</strong>：第 3 站以弗所、第 4 站伊斯坦堡藍色清真寺與大巴扎（2026 年冬郵輪）、第 12 站伊斯坦堡街道・拜占庭與金角灣（2026 年夏再訪）。<strong>69 張照片＋16 張解析圖／地圖，共 85 張</strong>全部匯集在這裡，歷次造訪分層累積——冬是第 1 層、夏疊成第 2 層，之後再去就再疊一層。點任何一張看原圖大圖。<br>
-      <span class="en">All Türkiye stops from the original 25-stop cobblestone road are gathered here: Stop 3 Ephesus and Stop 4 Istanbul (winter 2026 cruise) form layer 1; Stop 12 Istanbul (summer 2026 return) stacks as layer 2. 69 photos + 16 analysis plates/maps = 85 images. Tap any image for the full-size original.</span></p>
+      <p>原石板路 25 站裡，土耳其共 <strong>3 站</strong>：第 3 站以弗所、第 4 站伊斯坦堡藍色清真寺與大巴扎（2026 年冬郵輪）、第 12 站伊斯坦堡街道・拜占庭與金角灣（2026 年夏再訪）。<strong>69 張照片＋16 張解析圖／地圖，共 85 張</strong>全部匯集在這裡。<br>
+      <span class="en">All Türkiye stops from the original 25-stop cobblestone road are gathered here: 69 photos + 16 analysis plates/maps = 85 images.</span></p>
     </div>
     <figure class="lead">
       <a href="https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_16-39-56.webp" target="_blank" rel="noopener">
-        <img src="assets/turkiye/s04-2026-01-28_16-39-56_t.webp" alt="彭立勛在蘇丹艾哈邁德公園，背後是聖索菲亞大教堂 Li-Hsun in Sultanahmet Park with Hagia Sophia behind him">
+        <img src="assets/turkiye/s04-2026-01-28_16-39-56_t.webp" alt="彭立勛在蘇丹艾哈邁德公園，背後是聖索菲亞大教堂">
       </a>
-      <figcaption><strong>個人照第一・終點地標</strong>：彭立勛在蘇丹艾哈邁德公園，背後就是聖索菲亞大教堂——上面動畫往前走的終點（第 4 站，2026-01-28）。<br>
-      <span class="en">Personal photo first — Li-Hsun in Sultanahmet Park with Hagia Sophia behind him, the destination of the walk above (Stop 4, 2026-01-28).</span></figcaption>
+      <figcaption><strong>個人照置首：</strong>彭立勛在蘇丹艾哈邁德公園，背後正是上方 3D 石板路一路走去的終點——聖索菲亞大教堂（第 4 站，2026-01-28）。</figcaption>
     </figure>
     <div id="tr-groups"></div>
   </section>
 
   <footer>
-    石板路三地區正式頁（v26 · 2026-12-29）：土耳其、希臘・義大利、波蘭三個分頁，照片與地點逐站歸位。三個分頁都是 A＋B 混搭：A 是旅程的前進，B 是地標的立體模型，同一個場景裡同時存在；歷次造訪以航線、年輪、光暈分層疊加，再去就多一層，舊的不被蓋掉。土耳其 3 站 85 張照片已全數匯集在本頁，冬、夏兩趟分層累積。<br>
-    <span class="en">Three Regions, live (v26 · 2026-12-29): Türkiye, Greece & Italy and Poland tabs, every photo and place in position. Each tab mixes A (the journey) with B (the landmark model) in one true-3D scene; repeat visits stack as layers. All 85 Türkiye images from the 3 original stops are gathered on this page. Design reference: Yeh Chung-yi “type as structure”, Tu Min-xiang “one image tells the story”.</span>
+    石板路三地區正式頁（v27 · 2026-12-31）：上方 80% 純淨 3D 舞台＋下方 20% 統一控制列（符合 2026-12-31 SOP）；波蘭 15 城市按鈕與 383 張照片全面打通，支援點擊 3D 標籤飛城與專屬相簿燈箱。<br>
+    <span class="en">Three Regions (v27 · 2026-12-31): Top 80% unobstructed 3D stage + bottom 20% unified dock; all 15 Poland buttons linked to 383 photos with modal gallery &amp; lightbox.</span>
   </footer>
 </div>
+
+<section id="allphotos" style="background:#10243a;color:#fff;padding:18px 14px 40px;font-family:system-ui">
+  <h2 style="font-size:22px;margin:6px 0">全部照片歸位 All Photos in Place</h2>
+  <p style="font-size:14px;line-height:1.6">25站688張逐站逐張核對（波蘭區已依 14 城市真實拍攝日期與地點精準分組）：點縮圖看原圖。</p>
+  <div id="regtabs" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"></div>
+  <div id="regbody"></div>
+  <p style="font-size:13px"><a href="../?v=27" style="color:#ffd97a">← 回石板路25站 Back to 25 Stations</a> · <a href="https://lihsunpeng.github.io/lihsun-studio/?v=78" style="color:#ffd97a">🏠 回主網頁 Home</a> · v27 · 2026-12-31</p>
+</section>
 
 <script src="assets/three.min.js"></script>
 <script>
 (function(){
-"use strict";
+'use strict';
 var errbox=document.getElementById('errbox');
 function showErr(msg){errbox.style.display='block';errbox.textContent='場景載入出問題，請重新整理。Scene error: '+msg;}
 window.addEventListener('error',function(e){showErr(e.message||'unknown');});
 
-/* ── 資料：站點來自規劃檔查核清單 ─────────────────────── */
 var REGIONS={
  turkiye:{
-  capZh:'石板路往前走 → 聖索菲亞大教堂', capEn:'Walking the Cobblestones to Hagia Sophia',
-  aZh:'博斯普魯斯石板路・真前進', aEn:'Bosphorus Cobblestone Walk — Really Moving Forward',
-  aDescZh:'進入畫面後，人物就沿著海峽中央的石板路一步一步真往前走，鏡頭跟在後面一起前進：先過以弗所柱廊、藍色清真寺與大巴扎，穿過跨海大橋下、經過加拉塔塔，最後抵達聖索菲亞大教堂前停下特寫。不是原地旋轉，是整條路真的走完。',
-  aDescEn:'On entering, the walker strides forward along the cobblestone causeway over the strait and the camera follows behind: Ephesus columns, Blue Mosque and Grand Bazaar, under the Bosphorus Bridge, past Galata Tower, finally stopping before Hagia Sophia for the close-up. A real walk, not a spin in place.',
+  capZh:'博斯普魯斯石板路往前走 → 聖索菲亞大教堂', capEn:'Walk Along the Cobblestone Road to Hagia Sophia',
+  aZh:'石板路往前走・人物真前進', aEn:'Cobblestone Walk — Moving Forward',
+  aDescZh:'進入畫面後，人物就沿著海峽中央的石板路一步一步真往前走，鏡頭跟在後面一起前進：先過以弗所柱廊、藍色清真寺與大巴扎，穿過跨海大橋下、經過加拉塔塔，一路走到終點聖索菲亞大教堂。',
+  aDescEn:'On entering, the walker strides forward along the cobblestone causeway over the strait and the camera follows behind to Hagia Sophia.',
   bZh:'聖索菲亞穹頂 × 馬賽克年輪', bEn:'Hagia Sophia Dome × Mosaic Rings',
-  bDescZh:'終點就是聖索菲亞大教堂本體：大穹頂、半圓頂、扶壁與四座宣禮塔。穹頂外一圈馬賽克年輪就是一次造訪——2026 年冬郵輪一圈、夏再訪再疊一圈，之後再去就再加一圈。',
-  bDescEn:'The destination is Hagia Sophia itself: great dome, semi-domes, buttresses and four minarets. Each mosaic ring around the dome is one visit — winter 2026, summer 2026, and the next trip adds another.',
-  layerNote:'歷次累積分層：第 1 層＝2026 年冬郵輪（第 3 站以弗所 2026-01-27＋第 4 站伊斯坦堡 2026-01-28）；第 2 層疊上 2026 年夏再訪（第 12 站伊斯坦堡 2026-06-11～14）；第 3 層是之後再去的預留年輪。下方照片也跟著分層顯示。 <span class="en">Layer 1 = winter 2026 cruise (Stops 3–4); layer 2 stacks the summer 2026 return (Stop 12); layer 3 is reserved for the next visit. The photo gallery below follows the same layers.</span>',
+  bDescZh:'終點就是聖索菲亞大教堂本體：大穹頂、半圓頂、扶壁與四座宣禮塔。穹頂外一圈馬賽克年輪就是一次造訪——2026 年冬郵輪一圈、夏再訪再疊一圈。',
+  bDescEn:'Each mosaic ring around the dome represents one visit — winter 2026, summer 2026, and future returns.',
+  layerNote:'歷次累積分層：第 1 層＝2026 年冬郵輪（第 3 站以弗所＋第 4 站伊斯坦堡）；第 2 層疊上 2026 年夏再訪（第 12 站伊斯坦堡）；第 3 層預留年輪。',
   stations:[
-   {zh:'以弗所',geo:[37.9395,27.3417],en:'Ephesus',t:0.14,noteZh:'第 3 站・2026-01-27・23 張照片：庫雷特斯大道、塞爾蘇斯圖書館、哈德良神殿。照片全在下方匯集區第 1 層。',noteEn:'Stop 3 · 2026-01-27 · 23 photos: Curetes Street, Library of Celsus, Temple of Hadrian — all in layer 1 below.'},
-   {zh:'藍色清真寺與大巴扎',geo:[41.0054,28.9768],en:'Blue Mosque & Grand Bazaar',t:0.34,noteZh:'第 4 站・2026-01-28・20 張照片：藍色清真寺、賽馬場方尖碑、大巴扎，個人照背後就是聖索菲亞。',noteEn:'Stop 4 · 2026-01-28 · 20 photos: Blue Mosque, Hippodrome obelisks, Grand Bazaar.'},
-   {zh:'跨海大橋',geo:[41.0455,29.0344],en:'Bosphorus Bridge',t:0.55,noteZh:'人物從橋下穿過，歐亞兩岸在頭頂相接，橋身燈光是路標。',noteEn:'The walker passes under the bridge where Europe meets Asia overhead.'},
-   {zh:'伊斯坦堡・夏再訪',geo:[41.0082,28.9784],en:'Istanbul · Summer Return',t:0.74,noteZh:'第 12 站・2026-06-11～14・26 張照片：地下水宮殿、聖索菲亞馬賽克、加拉塔塔、金角灣。照片在下方第 2 層。',noteEn:'Stop 12 · 2026-06-11–14 · 26 photos: Basilica Cistern, Hagia Sophia mosaics, Galata Tower, Golden Horn — layer 2 below.'},
-   {zh:'聖索菲亞大教堂',geo:[41.0085,28.9800],en:'Hagia Sophia',t:1.0,noteZh:'終點地標特寫：大穹頂、半圓頂與四座宣禮塔，人物走到它面前停下。',noteEn:'The destination close-up: great dome, semi-domes and four minarets, the walker stopping before it.'}
+   {zh:'以弗所',geo:[37.9395,27.3417],en:'Ephesus',date:'2026-01-27',t:0.14,noteZh:'第 3 站・2026-01-27・23 張照片：庫雷特斯大道、塞爾蘇斯圖書館、哈德良神殿。',noteEn:'Stop 3 · 2026-01-27 · 23 photos.'},
+   {zh:'藍色清真寺與大巴扎',geo:[41.0054,28.9768],en:'Blue Mosque & Grand Bazaar',date:'2026-01-28',t:0.34,noteZh:'第 4 站・2026-01-28・20 張照片：藍色清真寺、賽馬場方尖碑、大巴扎。',noteEn:'Stop 4 · 2026-01-28 · 20 photos.'},
+   {zh:'跨海大橋',geo:[41.0455,29.0344],en:'Bosphorus Bridge',date:'2026-01-28／06-11～14',t:0.55,noteZh:'人物從橋下穿過，歐亞兩岸在頭頂相接。',noteEn:'The walker passes under the Bosphorus Bridge.'},
+   {zh:'伊斯坦堡・夏再訪',geo:[41.0082,28.9784],en:'Istanbul · Summer Return',date:'2026-06-11～14',t:0.74,noteZh:'第 12 站・2026-06-11～14・26 張照片：地下水宮殿、聖索菲亞馬賽克、加拉塔塔、金角灣。',noteEn:'Stop 12 · 2026-06-11–14 · 26 photos.'},
+   {zh:'聖索菲亞大教堂',geo:[41.0085,28.9800],en:'Hagia Sophia',date:'2026-01-28／06-12',t:1.0,noteZh:'終點地標特寫：大穹頂、半圓頂與四座宣禮塔。',noteEn:'The destination close-up: great dome and four minarets.'}
   ],
-  infoZh:'土耳其・3 站全匯集、歷次累積', infoEn:'Türkiye · all 3 stops gathered, visits stacked',
-  infoBodyZh:'去過的土耳其站點全部累積在這一頁：冬郵輪以弗所＋伊斯坦堡是第 1 層，夏再訪伊斯坦堡疊成第 2 層，85 張照片在下方依站分組、個人照第一。動畫從進入畫面就往前走，終點停在聖索菲亞大教堂前。',
-  infoBodyEn:'Every Türkiye stop lives on this one page: the winter cruise (Ephesus + Istanbul) is layer 1, the summer Istanbul return stacks as layer 2, and all 85 images are grouped below with the personal photo first. The walk moves forward from the first frame and ends before Hagia Sophia.'
+  infoZh:'土耳其・3 站全匯集、歷次累積', infoEn:'Türkiye · all 3 stops gathered',
+  infoBodyZh:'冬郵輪以弗所＋伊斯坦堡是第 1 層，夏再訪伊斯坦堡疊成第 2 層，點「看照片」可直接瀏覽該站照片。',
+  infoBodyEn:'Winter cruise (layer 1) + summer Istanbul return (layer 2). Tap Photos to browse each stop.'
  },
  greece:{
   capZh:'郵輪逐港靠岸：巴里 → 科孚島 → 比雷埃夫斯', capEn:'Port by Port: Bari → Corfu → Piraeus',
   aZh:'真 3D 郵輪航行・逐港靠岸', aEn:'True-3D Cruise, Docking Port by Port',
-  aDescZh:'郵輪是真立體船體：多層甲板、陽台艙房、救生艇、煙囪與旋轉雷達，航行時船體隨浪搖晃、船尾拖出 V 形尾跡與發光航跡。鏡頭預設「穩定跟船」：同一側、同一距離平穩跟著，不自動切甲板、不換邊、靠港不繞圈；每港停靠 14 秒，也可按「上一港／下一港」自己決定，慢速鈕可再放慢。甲板視角、全景地圖由你按了才切換。聖托里尼是重要建築補點、不在郵輪航程內，點站點才飛去看。',
-  aDescEn:'A real 3D ship — stacked decks, balcony cabins, lifeboats, funnel and rotating radar — rolling with the swell and trailing a glowing V-wake. The camera defaults to a steady follow — same side, same distance, no automatic deck cuts, side swaps or harbour circling. Each port stop lasts 14 seconds; use Previous/Next port and Slow to set your own pace. Deck view and map overview change only when you tap them. Santorini is an architecture reference point, not a cruise call.',
+  aDescZh:'郵輪隨浪搖晃、船尾拖出 V 形尾跡與發光航跡，依序靠岸巴里、科孚島與比雷埃夫斯。',
+  aDescEn:'A 3D cruise ship sailing port by port from Bari to Corfu and Piraeus.',
   bZh:'晨昏光影 × 建築升起 × 海鷗伴航', bEn:'Dawn-to-Dusk Light, Rising Buildings, Gulls Escorting',
-  bDescZh:'一天的光在航行中流轉：晨光金、午間藍、黃昏橘、暮色紫，太陽位置與海面反光跟著變，入暮後艙房與港口燈火亮起。海面是起伏的浪、浮標與帆船隨浪搖，海鷗繞船伴航。所有建築仍照描圖框線比例建模、長在真實經緯度點上：蘑菇屋窄圓筒牆＋陡錐頂、帕德嫩八柱正面、德爾菲圓形神殿、梅特歐拉岩柱修道院、聖托里尼藍頂白屋；雅典首都區放大展開逐點看。',
-  bDescEn:'A full day of light flows over the voyage — golden dawn, blue noon, orange dusk, violet twilight — with cabin and harbour lights coming on at dusk. The sea swells, buoys and sailboats rock, and gulls escort the ship. Buildings stay traced to proportion at real coordinates, with the Athens capital inset expanded point by point.',
-  layerNote:'分層示意：第 1 層＝郵輪航線光帶與港口金珠；第 2 層疊上第二圈航跡；第 3 層是之後再去的預留航跡。建築位置用真實經緯度等距圓柱投影；座標來源：原石板路站點資料與 OpenStreetMap 查核（WGS84），點各站顯示該點座標與來源。 <span class="en">Layer 1 = glowing route; layer 2 stacks a second wake; layer 3 is reserved. Buildings sit at real lat/lon (equirectangular projection).</span>',
+  bDescZh:'建築位置以真實經緯度等距圓柱投影落點；點下方城市可飛至特寫並直接開看照片。',
+  bDescEn:'Landmarks planted at real coordinates; tap any city to fly in and view photos.',
+  layerNote:'分層示意：第 1 層＝郵輪航線光帶與港口金珠；第 2 層疊上第二圈航跡；第 3 層預留。',
   stations:[
-   {zh:'雅典首都區',en:'Athens Capital Area',t:0.1,geo:[37.976,23.730],noteZh:'參訪集中首都區：鏡頭飛到雅典後放大展開，逐點看衛城、憲法廣場、普拉卡、莫納斯提拉基、宙斯神殿、考古博物館與比雷埃夫斯港。放大圖依相對方位展開、非比例，中心點為真座標。',noteEn:'Visits cluster in the capital: fly to Athens, then the inset expands point by point (relative bearings, not to scale).'},
-   {zh:'衛城・帕德嫩神殿',en:'Acropolis · Parthenon',t:0.14,geo:[37.9715,23.7266],noteZh:'八柱正面＋三角楣，照描摹比例建模，長在雅典首都區放大圖的衛城點上。',noteEn:'Eight-column front with pediment, traced to proportion.'},
-   {zh:'憲法廣場',en:'Syntagma Square',t:0.18,geo:[37.9755,23.7350],noteZh:'總統衛隊交接的廣場，國會大廈在後方。',noteEn:'Changing of the guard before the Parliament building.'},
-   {zh:'普拉卡老城',en:'Plaka Old Town',t:0.22,geo:[37.9729,23.7301],noteZh:'衛城腳下的老城巷弄與彩色屋。',noteEn:'Old-town lanes and coloured houses below the Acropolis.'},
-   {zh:'莫納斯提拉基',en:'Monastiraki',t:0.26,geo:[37.9764,23.7259],noteZh:'哈德良圖書館柱廊與市集。',noteEn:'Hadrian’s Library colonnade and the flea market.'},
-   {zh:'奧林匹亞宙斯神殿',en:'Temple of Olympian Zeus',t:0.3,geo:[37.9694,23.7331],noteZh:'羅馬尺度的科林斯巨柱。',noteEn:'Colossal Corinthian columns at Roman scale.'},
-   {zh:'國立考古博物館',en:'National Archaeological Museum',t:0.34,geo:[37.9890,23.7330],noteZh:'首都區北邊的博物館點。',noteEn:'The museum point north of the centre.'},
-   {zh:'比雷埃夫斯港',en:'Piraeus Port',t:0.38,geo:[37.9420,23.6465],noteZh:'郵輪登船港，航線的希臘端。',noteEn:'Cruise embarkation port, the Greek end of the route.'},
-   {zh:'德爾菲',en:'Delphi',t:0.46,geo:[38.4824,22.5010],noteZh:'山腰神諭之地，圓形神殿柱圈。',noteEn:'Oracle site; the circular tholos colonnade.'},
-   {zh:'梅特歐拉',en:'Meteora',t:0.54,geo:[39.7217,21.6306],noteZh:'岩柱頂上的修道院群。',noteEn:'Monasteries atop rock pillars.'},
-   {zh:'科孚島',en:'Corfu',t:0.62,geo:[39.6243,19.9217],noteZh:'愛奧尼亞海上的島港，郵輪跨海中停。',noteEn:'Ionian island port, the cruise’s mid-sea call.'},
-   {zh:'聖托里尼',en:'Santorini (Oia)',t:0.7,geo:[36.4622,25.3757],noteZh:'火山口崖邊藍頂白屋（重要建築補點・非郵輪停靠港，造訪日期待查）。',noteEn:'Blue-domed white houses on the caldera rim.'},
-   {zh:'巴里',en:'Bari',t:0.82,geo:[41.1258,16.8620],noteZh:'義大利門戶港，郵輪航線的義大利端。',noteEn:'Italian gateway port, the Italian end of the route.'},
-   {zh:'阿爾貝羅貝洛・蘑菇屋',en:'Alberobello · Trulli',t:0.92,geo:[40.7841,17.2377],noteZh:'蘑菇屋照描圖框線重做：窄圓筒牆、陡錐頂比牆高、頂珠與開口，整村長在普利亞的真座標上。',noteEn:'Trulli rebuilt from traced outlines: narrow drum, steep cone taller than the wall, pinnacle and doorway.'}
+   {zh:'雅典首都區',en:'Athens Capital Area',date:'2026-01-22～02-15',t:0.1,geo:[37.976,23.730],noteZh:'雅典首都區展開：衛城、憲法廣場、普拉卡、莫納斯提拉基、宙斯神殿與博物館。',noteEn:'Athens capital inset.'},
+   {zh:'衛城・帕德嫩神殿',en:'Acropolis · Parthenon',date:'2026-02-03～04',t:0.14,geo:[37.9715,23.7266],noteZh:'八柱正面＋三角楣，第 7 站古希臘考古與衛城。',noteEn:'Stop 7 · Parthenon & Acropolis.'},
+   {zh:'憲法廣場',en:'Syntagma Square',date:'2026-01-22～25',t:0.18,geo:[37.9755,23.7350],noteZh:'總統衛隊交接與國會大廈。',noteEn:'Syntagma Square & Parliament.'},
+   {zh:'普拉卡老城',en:'Plaka Old Town',date:'2026-01-22～02-15',t:0.22,geo:[37.9729,23.7301],noteZh:'衛城腳下的老城巷弄與彩色屋。',noteEn:'Old-town lanes below the Acropolis.'},
+   {zh:'莫納斯提拉基',en:'Monastiraki',date:'2026-01-22～25',t:0.26,geo:[37.9764,23.7259],noteZh:'哈德良圖書館柱廊與露天市集。',noteEn:'Hadrian Library & market.'},
+   {zh:'奧林匹亞宙斯神殿',en:'Temple of Olympian Zeus',date:'2026-01-22～25',t:0.3,geo:[37.9694,23.7331],noteZh:'羅馬尺度的科林斯巨柱。',noteEn:'Colossal Corinthian columns.'},
+   {zh:'國立考古博物館',en:'National Archaeological Museum',date:'2026-02-04～06',t:0.34,geo:[37.9890,23.7330],noteZh:'第 8 站雅典博物館與新古典城市。',noteEn:'Stop 8 · National Archaeological Museum.'},
+   {zh:'比雷埃夫斯港',en:'Piraeus Port',date:'2026-01-26～02-02',t:0.38,geo:[37.9420,23.6465],noteZh:'MSC Lirica 郵輪登船港。',noteEn:'MSC Lirica embarkation port.'},
+   {zh:'德爾菲',en:'Delphi',date:'2026-02-07～10',t:0.46,geo:[38.4824,22.5010],noteZh:'第 9 站阿提卡與德爾菲聖地。',noteEn:'Stop 9 · Delphi.'},
+   {zh:'梅特歐拉',en:'Meteora',date:'2026-02-11～12',t:0.54,geo:[39.7217,21.6306],noteZh:'第 10 站岩柱頂上的修道院群。',noteEn:'Stop 10 · Meteora monasteries.'},
+   {zh:'科孚島',en:'Corfu',date:'2026-01-30',t:0.62,geo:[39.6243,19.9217],noteZh:'第 5 站愛奧尼亞海上的島港。',noteEn:'Stop 5 · Corfu.'},
+   {zh:'聖托里尼',en:'Santorini (Oia)',date:'建築補點',t:0.7,geo:[36.4622,25.3757],noteZh:'火山口崖邊藍頂白屋（重要建築補點）。',noteEn:'Architectural landmark note.'},
+   {zh:'巴里',en:'Bari',date:'2026-01-31',t:0.82,geo:[41.1258,16.8620],noteZh:'第 6 站義大利巴里港。',noteEn:'Stop 6 · Bari.'},
+   {zh:'阿爾貝羅貝洛・蘑菇屋',en:'Alberobello · Trulli',date:'2026-01-31',t:0.92,geo:[40.7841,17.2377],noteZh:'第 6 站普利亞蘑菇屋聚落。',noteEn:'Stop 6 · Alberobello Trulli.'}
   ],
   infoZh:'希臘・義大利・兩國分開、一鏡看全', infoEn:'Greece & Italy · separate maps, one view',
-  infoBodyZh:'同一個 3D 視角裡，義大利靴形半島與希臘半島隔著愛奧尼亞海，邊界與海域分清；建築各長在自己國家的真實經緯度點上。點站點清單，鏡頭就飛到那個城市特寫；雅典首都區另有放大展開逐點看。',
-  infoBodyEn:'One 3D view, two countries separated by the Ionian Sea, buildings planted at real coordinates in their own country. Tap a stop and the camera flies to that city; Athens expands in a capital inset.'
+  infoBodyZh:'義大利靴形半島與希臘半島隔著愛奧尼亞海；點站點飛過去並可直接開啟該地照片。',
+  infoBodyEn:'Tap any stop to fly in and open its photos.'
  },
  poland:{
-  capZh:'波蘭國界全圖・14 個城市／地點全部標示', capEn:'Poland in Full — All 14 Cities & Places Labelled',
-  aZh:'國界全圖・14 城市／地點一眼看全', aEn:'Full Border Map — All 14 Cities & Places at a Glance',
-  aDescZh:'波蘭國界用真實經緯度投影畫完整一圈、粗邊框描出，北邊波羅的海、南邊鄰國陸地分清。原 13 站展開的 14 個地點——格但斯克、索波特、格丁尼亞、海爾半島、西盤半島、馬爾堡、托倫、華沙、卡齊米日多爾尼、羅茲、弗羅茨瓦夫、克拉科夫、維利奇卡、奧斯威辛——每一城都有金色定位珠、光柱與中英大標籤，總覽一眼全部看到；灣區五城太近，標籤扇形展開並以引線連回真座標點。點哪個城市，鏡頭就飛過去放大。',
-  aDescEn:'The full Polish border is projected from real coordinates and traced with a bold outline, Baltic Sea to the north. All 14 places from the original 13 stops carry a gold pin, a light beam and a large bilingual label — every city visible at a glance, bay labels fanned out with leader lines back to their true points. Tap a city and the camera flies in.',
+  capZh:'波蘭國界全圖・14 城市＋格但斯克灣集中區（383 張照片）', capEn:'Poland in Full — 14 Cities & 383 Photos',
+  aZh:'國界全圖・14 城市一眼看全＋點城即看照', aEn:'Full Border Map — Tap to Fly & View Photos',
+  aDescZh:'波蘭國界以真實經緯度投影描邊，14 城市與格但斯克灣集中區共 15 個入口。鏡頭飛抵近景時自動淡出過近標籤避免遮擋，底部 20% 控制列可一鍵開啟該城專屬照片抽屜與原圖燈箱。',
+  aDescEn:'Full Polish border projected from real WGS84 coordinates. Labels auto-fade on close-up so nothing blocks the landmark; tap Photos in the bottom dock to browse each city.',
   bZh:'每城地標模型・維斯瓦河貫穿', bEn:'A Landmark Model for Every City, Vistula Through It All',
-  bDescZh:'每一城都有自己的地標模型長在真座標上：格但斯克起重機、索波特長棧橋、格丁尼亞帆船、海爾燈塔、西盤半島紀念碑（第 22 站合照小人保留）、馬爾堡紅磚城堡、托倫山牆老城、華沙天際線、卡齊米日多爾尼河畔小鎮、羅茲紡織廠、弗羅茨瓦夫百年廳、克拉科夫瓦維爾、維利奇卡鹽礦、奧斯威辛安靜的一站。維斯瓦河藍帶由格但斯克灣南下經托倫、華沙到克拉科夫，經緯網格與北向標讓地圖讀得懂。',
-  bDescEn:'Every city has its own landmark model at its real coordinates — crane, pier, sailboat, lighthouse, Westerplatte monument with the Station 22 figures, Malbork Castle, old towns, Warsaw skyline, mill, Centennial Hall, Wawel, salt mine and quiet Oświęcim. The blue Vistula runs from Gdańsk Bay to Kraków, with a graticule and north arrow to read the map by.',
-  layerNote:'分層示意：第 1 層＝維斯瓦河主光帶；第 2 層疊上琥珀光暈與支線；第 3 層是之後再去的預留光暈。第 22 站合照（西盤半島）保留原位置；座標來源：原石板路站點資料與 OpenStreetMap 查核（WGS84），點各站顯示該點座標與來源。 <span class="en">Layer 1 = Vistula route; layer 2 adds amber halos; layer 3 is reserved. Station 22 photo spot kept in place.</span>',
+  bDescZh:'格但斯克起重機、索波特長棧橋、格丁尼亞帆船、海爾燈塔、西盤半島紀念碑（保留第 22 站合照小人）、馬爾堡城堡、托倫老城、華沙天際線、卡齊米日多爾尼、羅茲紡織廠、弗羅茨瓦夫百年廳、克拉科夫瓦維爾、維利奇卡鹽礦、奧斯威辛安靜一站。',
+  bDescEn:'Every city has its own 3D landmark model at its real coordinates along the Vistula River.',
+  layerNote:'分層示意：第 1 層＝維斯瓦河主光帶；第 2 層疊上琥珀光暈與支線；第 3 層預留。波蘭 383 張照片已依實際拍攝地點與日期重新歸位至 14 城市。',
   stations:[
-   {zh:'格但斯克灣集中區',en:'Gdańsk Bay Cluster',t:0.08,geo:[54.47,18.68],noteZh:'放大逐點展開：格但斯克、索波特、格丁尼亞、海爾半島、西盤半島五點都在灣區真座標上。',noteEn:'Zoom in point by point: Gdańsk, Sopot, Gdynia, Hel and Westerplatte at real bay coordinates.'},
-   {zh:'格但斯克',en:'Gdańsk',t:0.14,geo:[54.3520,18.6466],noteZh:'起重機與彩色山牆屋。',noteEn:'The crane and colourful gabled houses.'},
-   {zh:'索波特',en:'Sopot',t:0.2,geo:[54.4418,18.5601],noteZh:'長棧橋伸進波羅的海。',noteEn:'The long pier into the Baltic.'},
-   {zh:'格丁尼亞',en:'Gdynia',t:0.26,geo:[54.5233,18.6040],noteZh:'港邊帆船，聖誕卡照片出自這裡。',noteEn:'Harbour sailboats, home of the Christmas-card photo.'},
-   {zh:'海爾半島',en:'Hel Peninsula',t:0.32,geo:[54.6081,18.8010],noteZh:'細長半島尖端的燈塔。',noteEn:'Lighthouse at the tip of the narrow peninsula.'},
-   {zh:'西盤半島・第22站合照',en:'Westerplatte · Station 22 Photo',t:0.38,geo:[54.4093,18.6700],noteZh:'紀念碑與第 22 站合照小人，位置保留不動。',noteEn:'Monument and the Station 22 group-photo figures, kept in place.'},
-   {zh:'馬爾堡',en:'Malbork',t:0.46,geo:[54.0399,19.0270],noteZh:'維斯瓦河畔紅磚城堡。',noteEn:'Red-brick castle on the Vistula.'},
-   {zh:'托倫',en:'Toruń',t:0.52,geo:[53.0138,18.5984],noteZh:'河岸紅磚老城，哥白尼故鄉。',noteEn:'Red-brick old town, Copernicus’ hometown.'},
-   {zh:'華沙',en:'Warsaw',t:0.6,geo:[52.2297,21.0122],noteZh:'首都天際線與文化科學宮尖塔。',noteEn:'Capital skyline and the Palace of Culture spire.'},
-   {zh:'卡齊米日多爾尼',en:'Kazimierz Dolny',t:0.66,geo:[51.3200,21.9480],noteZh:'維斯瓦河畔小鎮。',noteEn:'Small Vistula town.'},
-   {zh:'羅茲',en:'Łódź',t:0.72,geo:[51.7592,19.4560],noteZh:'紡織工廠紅磚與煙囪。',noteEn:'Textile-mill brick and chimney.'},
-   {zh:'弗羅茨瓦夫',en:'Wrocław',t:0.78,geo:[51.1079,17.0385],noteZh:'老城山牆屋與百年廳圓頂。',noteEn:'Old-town gables and the Centennial Hall dome.'},
-   {zh:'克拉科夫',en:'Kraków',t:0.86,geo:[50.0617,19.9373],noteZh:'瓦維爾城堡雙塔。',noteEn:'Wawel Castle twin towers.'},
-   {zh:'維利奇卡',en:'Wieliczka',t:0.92,geo:[49.9830,20.0557],noteZh:'鹽礦小鎮。',noteEn:'The salt-mine town.'},
-   {zh:'奧斯威辛',en:'Oświęcim',t:0.97,geo:[50.0389,19.1713],noteZh:'這一站安靜停留，不做特效喧嘩。',noteEn:'A quiet stop — no flashy effects here.'}
+   {zh:'格但斯克灣集中區',en:'Gdańsk Bay Cluster',date:'2026-06-23～29',t:0.08,geo:[54.47,18.68],noteZh:'匯集格但斯克、索波特、格丁尼亞、海爾半島、西盤半島五處灣區實景與 96 張照片。',noteEn:'All 5 Gdańsk Bay stops combined (96 photos).'},
+   {zh:'格但斯克',en:'Gdańsk',date:'2026-06-23～25',t:0.14,geo:[54.3520,18.6466],noteZh:'老城起重機、波浪大樓與歐洲團結中心（42 張照片）。',noteEn:'Old Town crane, Falowiec & European Solidarity Centre (42 photos).'},
+   {zh:'索波特',en:'Sopot',date:'2026-06-26',t:0.20,geo:[54.4418,18.5601],noteZh:'歪房子、蒙特卡西諾街與波羅的海長棧橋（12 張照片）。',noteEn:'Crooked House & long Baltic pier (12 photos).'},
+   {zh:'格丁尼亞',en:'Gdynia',date:'2026-06-27',t:0.26,geo:[54.5233,18.6040],noteZh:'現代主義白建築與港邊帆船（12 張照片）。',noteEn:'Modernist architecture & harbour sailboats (12 photos).'},
+   {zh:'海爾半島',en:'Hel Peninsula',date:'2026-06-28',t:0.32,geo:[54.6081,18.8010],noteZh:'細長半島尖端燈塔、海防碉堡與漁港（17 張照片）。',noteEn:'Lighthouse, coastal bunkers & harbour (17 photos).'},
+   {zh:'西盤半島・第22站合照',en:'Westerplatte · Station 22',date:'2026-06-29',t:0.38,geo:[54.4093,18.6700],noteZh:'西盤半島紀念碑巧遇應屆畢業準大學生合照，與莫特拉瓦河畔（13 張照片）。',noteEn:'Westerplatte monument & student group photo (13 photos).'},
+   {zh:'馬爾堡',en:'Malbork',date:'2026-06-24',t:0.46,geo:[54.0399,19.0270],noteZh:'條頓騎士團紅磚城堡建築群（25 張照片）。',noteEn:'Red-brick Teutonic castle (25 photos).'},
+   {zh:'托倫',en:'Toruń',date:'2026-06-19',t:0.52,geo:[53.0138,18.5984],noteZh:'維斯瓦河岸紅磚哥德老城，哥白尼故鄉（26 張照片）。',noteEn:'Gothic brick old town, Copernicus hometown (26 photos).'},
+   {zh:'華沙',en:'Warsaw',date:'2026-06-15～21、07-08～09',t:0.60,geo:[52.2297,21.0122],noteZh:'涵蓋初訪華沙采風、柯希基市場美食廳與七月再訪文化科學宮、Varso 塔與舊城（66 張照片）。',noteEn:'First visit, Hala Koszyki & July return to Palace of Culture & Varso Tower (66 photos).'},
+   {zh:'卡齊米日多爾尼',en:'Kazimierz Dolny',date:'2026-06-18',t:0.66,geo:[51.3200,21.9480],noteZh:'維斯瓦河畔文藝復興藝術小鎮（25 張照片）。',noteEn:'Renaissance riverside art town (25 photos).'},
+   {zh:'羅茲',en:'Łódź',date:'2026-06-20',t:0.72,geo:[51.7592,19.4560],noteZh:'羅茲車站、曼努法克圖拉紡織廠與皮奧特科夫斯卡街（25 張照片）。',noteEn:'Station, Manufaktura textile mills & Piotrkowska St (25 photos).'},
+   {zh:'弗羅茨瓦夫',en:'Wrocław',date:'2026-06-22',t:0.78,geo:[51.1079,17.0385],noteZh:'老城彩色山牆、街頭小矮人與百年廳圓頂（26 張照片）。',noteEn:'Old Town gables, dwarfs & Centennial Hall (26 photos).'},
+   {zh:'克拉科夫',en:'Kraków',date:'2026-07-01～07',t:0.86,geo:[50.0617,19.9373],noteZh:'納入 07-01 瓦維爾城堡、07-02～05 老城／曼加博物館／卡齊米日／植物園，及 07-06～07 新胡塔與科希丘什科土丘（74 張照片）。',noteEn:'Wawel Castle (Jul 1), Old Town & Kazimierz (Jul 2–5), Nowa Huta & Mound (Jul 6–7) — 74 photos.'},
+   {zh:'維利奇卡',en:'Wieliczka',date:'2026-07-04',t:0.92,geo:[49.9830,20.0557],noteZh:'百年地下岩鹽礦坑與聖金加禮拜堂（10 張照片）。',noteEn:'Historic salt mine & St Kinga Chapel (10 photos).'},
+   {zh:'奧斯威辛',en:'Oświęcim',date:'2026-07-05～06',t:0.97,geo:[50.0389,19.1713],noteZh:'奧斯威辛—比克瑙紀念館，安靜停留（10 張照片）。',noteEn:'Auschwitz-Birkenau Memorial — a quiet stop (10 photos).'}
   ],
-  infoZh:'波蘭・14 城市／地點全標示（另加灣區集中入口，共 15 個按鈕）・國界全圖', infoEn:'Poland · all 14 cities & places labelled, full border map',
-  infoBodyZh:'國界完整一圈粗描邊，14 個地點（原 13 站，維利奇卡與奧斯威辛分開標點）每一城都有金珠、光柱、中英大標籤與地標模型，總覽一眼看全；格但斯克灣五城標籤扇形展開、引線連回真座標，點「格但斯克灣集中區」放大逐點看，第 22 站合照保留西盤半島。點任一城市，鏡頭弧線飛過去放大。',
-  infoBodyEn:'The border is traced in full and all 14 places carry a gold pin, light beam, large bilingual label and landmark model — visible at a glance. Bay labels fan out with leader lines to their true points; Station 22 stays at Westerplatte. Tap any city to fly in.'
+  infoZh:'波蘭・14 城市＋灣區集中區（383 張照片逐城對應）', infoEn:'Poland · 14 cities + bay cluster (383 photos mapped)',
+  infoBodyZh:'點下方橫向捲動列中任一城市，鏡頭平滑飛過去並顯示完整地標；點「📷 看照片」或再點一次已選中城市，即可在專屬抽屜中瀏覽該城所有照片與高解析原圖。',
+  infoBodyEn:'Tap any city below to fly smoothly to its landmark, then tap Photos to open its gallery & lightbox.'
  }
 };
 
 /* 土耳其 3 站照片資料（原石板路 stations.json 核對：69 照片＋16 解析/地圖） */
-var TR_GROUPS=[{"n": 3, "zh": "以弗所", "en": "Ephesus", "date": "2026-01-27", "layer": 1, "season": "冬・郵輪 Winter cruise", "url": "https://lihsunpeng.github.io/europe-footsteps-3d/?v=26&s=3", "items": [{"img": "assets/turkiye/s03-2026-01-27_08-40-19_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-40-19.webp", "zh": "立勛太太在庫雷特斯大道", "en": "On Curetes Street", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-43-22_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-43-22.webp", "zh": "彭立勛在圖拉真噴泉前", "en": "At the Fountain of Trajan", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-43-36_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-43-36.webp", "zh": "立勛太太在圖拉真噴泉前", "en": "At the Fountain of Trajan", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-47-39_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-47-39.webp", "zh": "彭立勛在哈德良神殿前", "en": "At the Temple of Hadrian", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-05-13_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-05-13.webp", "zh": "彭立勛在山坡豪宅", "en": "Presenter in the Terrace Houses", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-31-06_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-31-06.webp", "zh": "立勛太太在塞爾蘇斯圖書館前（比例尺）", "en": "Person in front of the Library of Celsus (scale)", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-39-14_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-39-14.webp", "zh": "彭立勛在圖書館前", "en": "Presenter on site", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_13-10-26_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_13-10-26.webp", "zh": "立勛太太在伊茲密爾港，背後是郵輪", "en": "Li-Hsun's wife at İzmir port, the cruise ship behind her", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-37-49_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-37-49.webp", "zh": "渦卷紋雕飾", "en": "Carved scroll ornament", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-39-19_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-39-19.webp", "zh": "庫雷特斯大道通往塞爾蘇斯圖書館", "en": "Curetes Street toward the Library of Celsus", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-41-33_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-41-33.webp", "zh": "科林斯柱頭殘件", "en": "Corinthian capital fragment", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-47-48_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-47-48.webp", "zh": "哈德良神殿拱門", "en": "Arch of the Temple of Hadrian", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-48-48_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-48-48.webp", "zh": "雕飾門楣的門框", "en": "Doorway with carved lintel", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-55-26_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-55-26.webp", "zh": "幾何紋地板馬賽克", "en": "Geometric floor mosaic", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-59-07_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-59-07.webp", "zh": "山坡豪宅（Terrace Houses）", "en": "Terrace Houses", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-10-55_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-10-55.webp", "zh": "壁畫殘片", "en": "Wall-painting fragments", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-12-05_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-12-05.webp", "zh": "細部：山坡豪宅的馬賽克人像", "en": "Detail: mosaic portrait, Terrace Houses", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-34-00_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-34-00.webp", "zh": "細部：圖書館立面壁龕中的美德女神像", "en": "Detail: statue of a Virtue in a façade niche, Library of Celsus", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-35-21_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-35-21.webp", "zh": "圖書館立面的成對柱", "en": "Library façade with paired columns", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-41-43_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-41-43.webp", "zh": "馬澤烏斯與米特里達梯門的刻文", "en": "Gate of Mazaeus and Mithridates, carved inscription", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-50-59_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-50-59.webp", "zh": "隔著下市集遠望塞爾蘇斯圖書館", "en": "Library of Celsus seen across the lower agora", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_11-14-53_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_11-14-53.webp", "zh": "手工打結地毯細部", "en": "Hand-knotted carpet detail", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_11-16-25_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_11-16-25.webp", "zh": "彩繪天花與馬賽克", "en": "Painted ceiling and mosaic", "kind": "photo"}, {"img": "assets/turkiye/s03-00_01_art_celsus-library-facade_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/00_01_art_celsus-library-facade.webp", "zh": "Library of Celsus: A Façade as Stage Set 塞爾蘇斯圖書館立面解析", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s03-00_02_art_hadrian-temple-syrian-arch_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/00_02_art_hadrian-temple-syrian-arch.webp", "zh": "Temple of Hadrian: The Syrian Arch 哈德良神廟：敘利亞拱", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s03-00_map_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/00_map.webp", "zh": "位置地圖 Map", "en": "解析圖／地圖 Analysis / map", "kind": "art"}], "photoCount": 23, "artCount": 3}, {"n": 4, "zh": "伊斯坦堡藍色清真寺與大巴扎", "en": "Istanbul: Blue Mosque & Grand Bazaar", "date": "2026-01-28", "layer": 1, "season": "冬・郵輪 Winter cruise", "url": "https://lihsunpeng.github.io/europe-footsteps-3d/?v=26&s=4", "items": [{"img": "assets/turkiye/s04-2026-01-28_09-36-30_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-36-30.webp", "zh": "彭立勛在藍色清真寺", "en": "Presenter on site", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_09-37-10_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-37-10.webp", "zh": "彭立勛在大圓頂下", "en": "Presenter under the dome", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_09-44-01_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-44-01.webp", "zh": "立勛太太在藍色清真寺內", "en": "Inside the Blue Mosque", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_10-25-40_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_10-25-40.webp", "zh": "立勛太太在賽馬場的石砌方尖碑旁", "en": "By the Walled Obelisk", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_10-50-01_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_10-50-01.webp", "zh": "立勛太太在艾哈邁德三世噴泉前", "en": "At the Fountain of Ahmed III", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_14-40-30_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_14-40-30.webp", "zh": "彭立勛與太太在加拉塔港", "en": "At Galata port", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_09-11-45_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-11-45.webp", "zh": "市集裡的陶瓷茶具", "en": "Ceramic tea sets in the bazaar", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_09-17-50_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-17-50.webp", "zh": "賽馬場的狄奧多西方尖碑", "en": "Obelisk of Theodosius, Hippodrome", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_09-34-31_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-34-31.webp", "zh": "彩繪圓頂內部", "en": "Dome interior with painted decoration", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_09-44-08_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-44-08.webp", "zh": "從下方仰望圓頂", "en": "Dome, seen from below", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_09-45-20_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-45-20.webp", "zh": "細部：巨柱、帆拱與半圓頂", "en": "Detail: massive pier, pendentives and semi-domes", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_09-48-01_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-48-01.webp", "zh": "中庭拱廊與宣禮塔", "en": "Courtyard arcade and minarets", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_10-35-25_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_10-35-25.webp", "zh": "細部：德國噴泉的金色馬賽克穹頂", "en": "Detail: gold mosaic dome of the German Fountain", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_10-37-53_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_10-37-53.webp", "zh": "烤肉價目牌的字體", "en": "Kebab price sign typography", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_10-39-14_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_10-39-14.webp", "zh": "從蘇丹艾哈邁德廣場望聖索菲亞", "en": "Hagia Sophia from Sultanahmet Square", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_12-21-15_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_12-21-15.webp", "zh": "細部：大市集的彩繪拱", "en": "Detail: painted arches in the Grand Bazaar", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_13-23-12_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_13-23-12.webp", "zh": "甜點店的陳列", "en": "Sweet shop display", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_13-34-58_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_13-34-58.webp", "zh": "捲餅與開心果甜點", "en": "Rolled pastries and pistachio sweets", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_13-37-55_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_13-37-55.webp", "zh": "玻璃香水瓶", "en": "Glass perfume bottles", "kind": "photo"}, {"img": "assets/turkiye/s04-00_01_art_blue-mosque-domes_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/00_01_art_blue-mosque-domes.webp", "zh": "Blue Mosque: A Cascade of Domes 藍色清真寺：層層疊落的圓頂", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s04-00_02_art_iznik-tiles_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/00_02_art_iznik-tiles.webp", "zh": "İznik Tiles: A Garden on the Wall 伊茲尼克磁磚：牆上的花園", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s04-00_map_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/00_map.webp", "zh": "位置地圖 Map", "en": "解析圖／地圖 Analysis / map", "kind": "art"}], "photoCount": 20, "artCount": 3}, {"n": 12, "zh": "伊斯坦堡：街道、拜占庭與金角灣", "en": "Istanbul: Streets, Byzantium & the Golden Horn", "date": "2026-06-11～14", "layer": 2, "season": "夏・再訪 Summer return", "url": "https://lihsunpeng.github.io/europe-footsteps-3d/?v=26&s=12", "items": [{"img": "assets/turkiye/s12-2026-06-12_09-28-20_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_09-28-20.webp", "zh": "彭立勛在地下水宮殿", "en": "Li-Hsun in the Basilica Cistern", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_10-39-16_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_10-39-16.webp", "zh": "彭立勛在聖索菲亞迴廊", "en": "Li-Hsun in the gallery of Hagia Sophia", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_15-16-09_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_15-16-09.webp", "zh": "彭立勛在加拉塔塔下", "en": "Li-Hsun below the Galata Tower", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-13_15-41-44_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-13_15-41-44.webp", "zh": "彭立勛與一日遊團員共進午餐", "en": "Li-Hsun having lunch with fellow day-tour members", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-11_20-39-46_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-11_20-39-46.webp", "zh": "黃昏的塔克辛清真寺", "en": "Taksim Mosque at dusk", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-11_20-40-03_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-11_20-40-03.webp", "zh": "塔克辛共和國紀念碑", "en": "Republic Monument, Taksim", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_09-12-03_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_09-12-03.webp", "zh": "地下水宮殿的柱林", "en": "Forest of columns", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_09-23-05_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_09-23-05.webp", "zh": "以梅杜莎頭像為柱礎", "en": "Medusa head as column base", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_09-25-10_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_09-25-10.webp", "zh": "「哭泣之柱」", "en": "Weeping Column", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_09-41-38_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_09-41-38.webp", "zh": "從蘇丹艾哈邁德廣場看聖索菲亞方向", "en": "Hagia Sophia from Sultanahmet Square", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_10-34-48_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_10-34-48.webp", "zh": "聖索菲亞：吊燈與書法圓盤", "en": "Chandelier and calligraphic roundel", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_10-44-27_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_10-44-27.webp", "zh": "聖索菲亞：基督、聖母與施洗約翰馬賽克", "en": "Deësis mosaic", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_10-45-55_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_10-45-55.webp", "zh": "聖母子馬賽克", "en": "Virgin and Child mosaic", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_10-48-54_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_10-48-54.webp", "zh": "基督與皇帝夫婦馬賽克", "en": "Christ with imperial couple mosaic", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_14-24-47_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_14-24-47.webp", "zh": "金角灣景色", "en": "Golden Horn view", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_15-15-57_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_15-15-57.webp", "zh": "仰望加拉塔塔", "en": "Galata Tower from below", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_16-02-03_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_16-02-03.webp", "zh": "從塔上望博斯普魯斯海峽", "en": "View toward the Bosphorus", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_16-03-04_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_16-03-04.webp", "zh": "俯瞰舊城", "en": "View over the old city", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_16-07-57_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_16-07-57.webp", "zh": "街道盡頭的加拉塔塔", "en": "Tower at the end of the street", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_16-30-48_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_16-30-48.webp", "zh": "梅夫拉維道堂的圓頂天花", "en": "Domed ceiling, Mevlevi lodge", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-13_08-21-19_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-13_08-21-19.webp", "zh": "香料市集的磚拱通道", "en": "Brick-vaulted passage, Spice Bazaar", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-13_11-16-23_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-13_11-16-23.webp", "zh": "香料市集的拱廊", "en": "Spice Bazaar arcade", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-13_12-27-12_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-13_12-27-12.webp", "zh": "土耳其咖啡與土耳其軟糖", "en": "Turkish coffee and lokum", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-13_13-10-22_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-13_13-10-22.webp", "zh": "吊掛的乾茄子與乾辣椒", "en": "Hanging dried aubergines and peppers", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-14_11-30-51_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-14_11-30-51.webp", "zh": "碼頭上的帆船", "en": "Sailing boat on the quay", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-14_12-02-52_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-14_12-02-52.webp", "zh": "隔著金角灣看芬內爾希臘東正教學院", "en": "Phanar Greek Orthodox College across the water", "kind": "photo"}, {"img": "assets/turkiye/s12-00_01_art_neon-signs_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_01_art_neon-signs.webp", "zh": "Neon Signs: Light as Lettering 霓虹招牌：用光寫字", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_02_art_st-anthony-neo-gothic_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_02_art_st-anthony-neo-gothic.webp", "zh": "St Anthony of Padua: Neo-Gothic on İstiklal 聖安東尼教堂：獨立大道上的新哥德式", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_03_art_basilica-cistern-columns_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_03_art_basilica-cistern-columns.webp", "zh": "Basilica Cistern: A Forest of Columns 地下水宮殿：柱之森林", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_04_art_medusa-heads-spolia_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_04_art_medusa-heads-spolia.webp", "zh": "Medusa Heads and Spolia 梅杜莎頭像與再利用石材", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_05_art_pendentive-dome_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_05_art_pendentive-dome.webp", "zh": "Hagia Sophia: The Pendentive Dome 聖索菲亞：帆拱圓頂", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_06_art_byzantine-capitals_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_06_art_byzantine-capitals.webp", "zh": "Byzantine Capitals: Lace in Stone 拜占庭柱頭：石頭上的蕾絲", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_07_art_galata-tower_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_07_art_galata-tower.webp", "zh": "Galata Tower: A Genoese Landmark 加拉達塔：熱那亞人的地標", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_08_art_sema-geometry_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_08_art_sema-geometry.webp", "zh": "The Sema: Geometry of the Whirling Ceremony 旋轉舞：儀式的幾何", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_09_art_spice-bazaar-waqf_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_09_art_spice-bazaar-waqf.webp", "zh": "The Spice Bazaar: A Market That Funds a Mosque 香料市集：資助清真寺的市場", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_map_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_map.webp", "zh": "位置地圖 Map", "en": "解析圖／地圖 Analysis / map", "kind": "art"}], "photoCount": 26, "artCount": 10}];
+var TR_GROUPS=[{"n": 3, "zh": "以弗所", "en": "Ephesus", "date": "2026-01-27", "layer": 1, "season": "冬・郵輪 Winter cruise", "url": "https://lihsunpeng.github.io/europe-footsteps-3d/?v=27&s=3", "items": [{"img": "assets/turkiye/s03-2026-01-27_08-40-19_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-40-19.webp", "zh": "立勛太太在庫雷特斯大道", "en": "On Curetes Street", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-43-22_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-43-22.webp", "zh": "彭立勛在圖拉真噴泉前", "en": "At the Fountain of Trajan", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-43-36_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-43-36.webp", "zh": "立勛太太在圖拉真噴泉前", "en": "At the Fountain of Trajan", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-47-39_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-47-39.webp", "zh": "彭立勛在哈德良神殿前", "en": "At the Temple of Hadrian", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-05-13_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-05-13.webp", "zh": "彭立勛在山坡豪宅", "en": "Presenter in the Terrace Houses", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-31-06_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-31-06.webp", "zh": "立勛太太在塞爾蘇斯圖書館前（比例尺）", "en": "Person in front of the Library of Celsus (scale)", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-39-14_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-39-14.webp", "zh": "彭立勛在圖書館前", "en": "Presenter on site", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_13-10-26_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_13-10-26.webp", "zh": "立勛太太在伊茲密爾港，背後是郵輪", "en": "Li-Hsun's wife at İzmir port, the cruise ship behind her", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-37-49_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-37-49.webp", "zh": "渦卷紋雕飾", "en": "Carved scroll ornament", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-39-19_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-39-19.webp", "zh": "庫雷特斯大道通往塞爾蘇斯圖書館", "en": "Curetes Street toward the Library of Celsus", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-41-33_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-41-33.webp", "zh": "科林斯柱頭殘件", "en": "Corinthian capital fragment", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-47-48_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-47-48.webp", "zh": "哈德良神殿拱門", "en": "Arch of the Temple of Hadrian", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-48-48_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-48-48.webp", "zh": "雕飾門楣的門框", "en": "Doorway with carved lintel", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-55-26_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-55-26.webp", "zh": "幾何紋地板馬賽克", "en": "Geometric floor mosaic", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_08-59-07_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_08-59-07.webp", "zh": "山坡豪宅（Terrace Houses）", "en": "Terrace Houses", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-10-55_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-10-55.webp", "zh": "壁畫殘片", "en": "Wall-painting fragments", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-12-05_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-12-05.webp", "zh": "細部：山坡豪宅的馬賽克人像", "en": "Detail: mosaic portrait, Terrace Houses", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-34-00_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-34-00.webp", "zh": "細部：圖書館立面壁龕中的美德女神像", "en": "Detail: statue of a Virtue in a façade niche, Library of Celsus", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-35-21_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-35-21.webp", "zh": "圖書館立面的成對柱", "en": "Library façade with paired columns", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-41-43_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-41-43.webp", "zh": "馬澤烏斯與米特里達梯門的刻文", "en": "Gate of Mazaeus and Mithridates, carved inscription", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_09-50-59_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_09-50-59.webp", "zh": "隔著下市集遠望塞爾蘇斯圖書館", "en": "Library of Celsus seen across the lower agora", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_11-14-53_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_11-14-53.webp", "zh": "手工打結地毯細部", "en": "Hand-knotted carpet detail", "kind": "photo"}, {"img": "assets/turkiye/s03-2026-01-27_11-16-25_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/2026-01-27_11-16-25.webp", "zh": "彩繪天花與馬賽克", "en": "Painted ceiling and mosaic", "kind": "photo"}, {"img": "assets/turkiye/s03-00_01_art_celsus-library-facade_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/00_01_art_celsus-library-facade.webp", "zh": "Library of Celsus: A Façade as Stage Set 塞爾蘇斯圖書館立面解析", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s03-00_02_art_hadrian-temple-syrian-arch_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/00_02_art_hadrian-temple-syrian-arch.webp", "zh": "Temple of Hadrian: The Syrian Arch 哈德良神廟：敘利亞拱", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s03-00_map_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/03/00_map.webp", "zh": "位置地圖 Map", "en": "解析圖／地圖 Analysis / map", "kind": "art"}], "photoCount": 23, "artCount": 3}, {"n": 4, "zh": "伊斯坦堡藍色清真寺與大巴扎", "en": "Istanbul: Blue Mosque & Grand Bazaar", "date": "2026-01-28", "layer": 1, "season": "冬・郵輪 Winter cruise", "url": "https://lihsunpeng.github.io/europe-footsteps-3d/?v=27&s=4", "items": [{"img": "assets/turkiye/s04-2026-01-28_09-36-30_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-36-30.webp", "zh": "彭立勛在藍色清真寺", "en": "Presenter on site", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_09-37-10_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-37-10.webp", "zh": "彭立勛在大圓頂下", "en": "Presenter under the dome", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_09-44-01_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-44-01.webp", "zh": "立勛太太在藍色清真寺內", "en": "Inside the Blue Mosque", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_10-25-40_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_10-25-40.webp", "zh": "立勛太太在賽馬場的石砌方尖碑旁", "en": "By the Walled Obelisk", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_10-50-01_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_10-50-01.webp", "zh": "立勛太太在艾哈邁德三世噴泉前", "en": "At the Fountain of Ahmed III", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_14-40-30_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_14-40-30.webp", "zh": "彭立勛與太太在加拉塔港", "en": "At Galata port", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_09-11-45_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-11-45.webp", "zh": "市集裡的陶瓷茶具", "en": "Ceramic tea sets in the bazaar", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_09-17-50_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-17-50.webp", "zh": "賽馬場的狄奧多西方尖碑", "en": "Obelisk of Theodosius, Hippodrome", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_09-34-31_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-34-31.webp", "zh": "彩繪圓頂內部", "en": "Dome interior with painted decoration", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_09-44-08_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-44-08.webp", "zh": "從下方仰望圓頂", "en": "Dome, seen from below", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_09-45-20_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-45-20.webp", "zh": "細部：巨柱、帆拱與半圓頂", "en": "Detail: massive pier, pendentives and semi-domes", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_09-48-01_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_09-48-01.webp", "zh": "中庭拱廊與宣禮塔", "en": "Courtyard arcade and minarets", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_10-35-25_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_10-35-25.webp", "zh": "細部：德國噴泉的金色馬賽克穹頂", "en": "Detail: gold mosaic dome of the German Fountain", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_10-37-53_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_10-37-53.webp", "zh": "烤肉價目牌的字體", "en": "Kebab price sign typography", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_10-39-14_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_10-39-14.webp", "zh": "從蘇丹艾哈邁德廣場望聖索菲亞", "en": "Hagia Sophia from Sultanahmet Square", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_12-21-15_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_12-21-15.webp", "zh": "細部：大市集的彩繪拱", "en": "Detail: painted arches in the Grand Bazaar", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_13-23-12_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_13-23-12.webp", "zh": "甜點店的陳列", "en": "Sweet shop display", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_13-34-58_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_13-34-58.webp", "zh": "捲餅與開心果甜點", "en": "Rolled pastries and pistachio sweets", "kind": "photo"}, {"img": "assets/turkiye/s04-2026-01-28_13-37-55_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/2026-01-28_13-37-55.webp", "zh": "玻璃香水瓶", "en": "Glass perfume bottles", "kind": "photo"}, {"img": "assets/turkiye/s04-00_01_art_blue-mosque-domes_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/00_01_art_blue-mosque-domes.webp", "zh": "Blue Mosque: A Cascade of Domes 藍色清真寺：層層疊落的圓頂", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s04-00_02_art_iznik-tiles_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/00_02_art_iznik-tiles.webp", "zh": "İznik Tiles: A Garden on the Wall 伊茲尼克磁磚：牆上的花園", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s04-00_map_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/04/00_map.webp", "zh": "位置地圖 Map", "en": "解析圖／地圖 Analysis / map", "kind": "art"}], "photoCount": 20, "artCount": 3}, {"n": 12, "zh": "伊斯坦堡：街道、拜占庭與金角灣", "en": "Istanbul: Streets, Byzantium & the Golden Horn", "date": "2026-06-11～14", "layer": 2, "season": "夏・再訪 Summer return", "url": "https://lihsunpeng.github.io/europe-footsteps-3d/?v=27&s=12", "items": [{"img": "assets/turkiye/s12-2026-06-12_09-28-20_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_09-28-20.webp", "zh": "彭立勛在地下水宮殿", "en": "Li-Hsun in the Basilica Cistern", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_10-39-16_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_10-39-16.webp", "zh": "彭立勛在聖索菲亞迴廊", "en": "Li-Hsun in the gallery of Hagia Sophia", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_15-16-09_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_15-16-09.webp", "zh": "彭立勛在加拉塔塔下", "en": "Li-Hsun below the Galata Tower", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-13_15-41-44_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-13_15-41-44.webp", "zh": "彭立勛與一日遊團員共進午餐", "en": "Li-Hsun having lunch with fellow day-tour members", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-11_20-39-46_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-11_20-39-46.webp", "zh": "黃昏的塔克辛清真寺", "en": "Taksim Mosque at dusk", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-11_20-40-03_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-11_20-40-03.webp", "zh": "塔克辛共和國紀念碑", "en": "Republic Monument, Taksim", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_09-12-03_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_09-12-03.webp", "zh": "地下水宮殿的柱林", "en": "Forest of columns", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_09-23-05_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_09-23-05.webp", "zh": "以梅杜莎頭像為柱礎", "en": "Medusa head as column base", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_09-25-10_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_09-25-10.webp", "zh": "「哭泣之柱」", "en": "Weeping Column", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_09-41-38_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_09-41-38.webp", "zh": "從蘇丹艾哈邁德廣場看聖索菲亞方向", "en": "Hagia Sophia from Sultanahmet Square", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_10-34-48_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_10-34-48.webp", "zh": "聖索菲亞：吊燈與書法圓盤", "en": "Chandelier and calligraphic roundel", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_10-44-27_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_10-44-27.webp", "zh": "聖索菲亞：基督、聖母與施洗約翰馬賽克", "en": "Deësis mosaic", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_10-45-55_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_10-45-55.webp", "zh": "聖母子馬賽克", "en": "Virgin and Child mosaic", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_10-48-54_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_10-48-54.webp", "zh": "基督與皇帝夫婦馬賽克", "en": "Christ with imperial couple mosaic", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_14-24-47_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_14-24-47.webp", "zh": "金角灣景色", "en": "Golden Horn view", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_15-15-57_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_15-15-57.webp", "zh": "仰望加拉塔塔", "en": "Galata Tower from below", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_16-02-03_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_16-02-03.webp", "zh": "從塔上望博斯普魯斯海峽", "en": "View toward the Bosphorus", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_16-03-04_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_16-03-04.webp", "zh": "俯瞰舊城", "en": "View over the old city", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_16-07-57_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_16-07-57.webp", "zh": "街道盡頭的加拉塔塔", "en": "Tower at the end of the street", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-12_16-30-48_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-12_16-30-48.webp", "zh": "梅夫拉維道堂的圓頂天花", "en": "Domed ceiling, Mevlevi lodge", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-13_08-21-19_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-13_08-21-19.webp", "zh": "香料市集的磚拱通道", "en": "Brick-vaulted passage, Spice Bazaar", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-13_11-16-23_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-13_11-16-23.webp", "zh": "香料市集的拱廊", "en": "Spice Bazaar arcade", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-13_12-27-12_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-13_12-27-12.webp", "zh": "土耳其咖啡與土耳其軟糖", "en": "Turkish coffee and lokum", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-13_13-10-22_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-13_13-10-22.webp", "zh": "吊掛的乾茄子與乾辣椒", "en": "Hanging dried aubergines and peppers", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-14_11-30-51_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-14_11-30-51.webp", "zh": "碼頭上的帆船", "en": "Sailing boat on the quay", "kind": "photo"}, {"img": "assets/turkiye/s12-2026-06-14_12-02-52_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/2026-06-14_12-02-52.webp", "zh": "隔著金角灣看芬內爾希臘東正教學院", "en": "Phanar Greek Orthodox College across the water", "kind": "photo"}, {"img": "assets/turkiye/s12-00_01_art_neon-signs_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_01_art_neon-signs.webp", "zh": "Neon Signs: Light as Lettering 霓虹招牌：用光寫字", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_02_art_st-anthony-neo-gothic_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_02_art_st-anthony-neo-gothic.webp", "zh": "St Anthony of Padua: Neo-Gothic on İstiklal 聖安東尼教堂：獨立大道上的新哥德式", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_03_art_basilica-cistern-columns_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_03_art_basilica-cistern-columns.webp", "zh": "Basilica Cistern: A Forest of Columns 地下水宮殿：柱之森林", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_04_art_medusa-heads-spolia_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_04_art_medusa-heads-spolia.webp", "zh": "Medusa Heads and Spolia 梅杜莎頭像與再利用石材", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_05_art_pendentive-dome_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_05_art_pendentive-dome.webp", "zh": "Hagia Sophia: The Pendentive Dome 聖索菲亞：帆拱圓頂", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_06_art_byzantine-capitals_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_06_art_byzantine-capitals.webp", "zh": "Byzantine Capitals: Lace in Stone 拜占庭柱頭：石頭上的蕾絲", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_07_art_galata-tower_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_07_art_galata-tower.webp", "zh": "Galata Tower: A Genoese Landmark 加拉達塔：熱那亞人的地標", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_08_art_sema-geometry_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_08_art_sema-geometry.webp", "zh": "The Sema: Geometry of the Whirling Ceremony 旋轉舞：儀式的幾何", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_09_art_spice-bazaar-waqf_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_09_art_spice-bazaar-waqf.webp", "zh": "The Spice Bazaar: A Market That Funds a Mosque 香料市集：資助清真寺的市場", "en": "解析圖／地圖 Analysis / map", "kind": "art"}, {"img": "assets/turkiye/s12-00_map_t.webp", "full": "https://lihsunpeng.github.io/europe-footsteps-3d/photos/12/00_map.webp", "zh": "位置地圖 Map", "en": "解析圖／地圖 Analysis / map", "kind": "art"}], "photoCount": 26, "artCount": 10}];
 
-/* ── three.js 基礎 ────────────────────────────────────── */
+/* ── three.js 基礎（效能優化：手機 DPR<=1.5、靜態陰影、按需渲染） ── */
 var canvas=document.getElementById('gl');
 var IS_SMALL=(window.innerWidth||1024)<760;
 var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:!IS_SMALL,powerPreference:'high-performance'});
-var pixelCap=Math.min(window.devicePixelRatio||1,IS_SMALL?1.6:2);
+var pixelCap=Math.min(window.devicePixelRatio||1,IS_SMALL?1.5:2);
 renderer.setPixelRatio(pixelCap);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate=false;
+renderer.shadowMap.needsUpdate=true;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.12;
@@ -475,7 +551,7 @@ function makeScene(sky,fogNear,fogFar,sunColor,sunPos,hemiSky,hemiGround){
   var sun=new THREE.DirectionalLight(sunColor,2.0);
   sun.position.set(sunPos[0],sunPos[1],sunPos[2]);
   sun.castShadow=true;
-  var shadowRes=IS_SMALL?1024:2048;
+  var shadowRes=IS_SMALL?512:1024;
   sun.shadow.mapSize.set(shadowRes,shadowRes);
   sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.55;
   sun.shadow.camera.left=-70;sun.shadow.camera.right=70;
@@ -1348,90 +1424,102 @@ function gabledHouse(parent,x,z,w,h,c,roofC,ry,baseY){
   box(g,w*0.34,h*0.42,0.16,0x4a3826,0,h*0.24,1.66);
   return g;
 }
+
+
+/* ── 波蘭：修正標籤大小、錯落防重疊、鏡頭距離、近距淡出、點擊選城 ── */
 function buildPoland(){
-  var s=makeScene(0xcfe4e2,170,420,0xfff0d4,[60,90,-50],0xe2f2ee,0x5f7263);
+  var s=makeScene(0xcfe4e2,175,440,0xfff0d4,[60,90,-50],0xe2f2ee,0x5f7263);
   var LON0=19.4,LAT0=52.1,K=12.2,KX=0.62,proj=projector(LON0,LAT0,K,KX);
   function P(lat,lon){return proj(lat,lon);}
-  /* 鄰國陸地底色（襯托波蘭國界）＋北邊波羅的海 */
   var neighbor=new THREE.Mesh(new THREE.PlaneGeometry(340,300),M(0xc4cbae,1));
   neighbor.rotation.x=-Math.PI/2;neighbor.position.y=-0.25;neighbor.receiveShadow=true;s.add(neighbor);
   var seaNorth=water(s,340,74,0x2a7d8c,0,-56);
   seaNorth.position.y=-0.05;
-  /* 波蘭國土：真經緯度邊界、抬高、鮮明綠 */
   var PL_BORDER=[[14.2,53.9],[15.6,54.3],[17.0,54.7],[18.6,54.85],[19.9,54.9],[21.5,54.7],[22.9,54.4],[23.9,53.9],[23.5,52.6],[24.0,51.8],[23.6,50.9],[22.8,49.8],[21.0,49.4],[19.8,49.4],[18.9,49.7],[17.8,50.2],[16.8,50.4],[15.0,51.0],[14.4,51.6],[14.6,52.8]];
   landShape(s,PL_BORDER,proj,LAT0,LON0,K,0x6fa855,2.1,KX);
-  /* 國界粗描邊：白底襯＋深綠線，一眼認出完整國界 */
   var borderPts=PL_BORDER.map(function(p){var q=P(p[1],p[0]);return [q[0],2.62,q[1]];});
   tube(s,borderPts,0.52,0xffffff,0,true,false);
   tube(s,borderPts.map(function(p){return [p[0],2.78,p[2]];}),0.3,0x1d5c38,0,true,true);
   /* 海爾半島細長形 */
   landShape(s,[[18.45,54.72],[18.75,54.68],[18.82,54.60],[18.70,54.60],[18.50,54.66]],proj,LAT0,LON0,K,0xe3d3a8,1.5,KX);
-  /* 經緯網格（每 2 度）＋邊標 */
-  var gratMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.4});
+  var gratMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.35});
   [50,52,54].forEach(function(lat){
     var a=P(lat,14),b=P(lat,24.4);
     s.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(
       [new THREE.Vector3(a[0],2.35,a[1]),new THREE.Vector3(b[0],2.35,b[1])]),gratMat));
-    labelSprite(s,lat+'°N',a[0]-3.4,3.2,a[1],1.7,'#2f5d33');
+    labelSprite(s,lat+'°N',a[0]-3.4,3.2,a[1],1.5,'#2f5d33');
   });
   [16,18,20,22].forEach(function(lon){
     var a=P(49.2,lon),b=P(55.1,lon);
     s.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(
       [new THREE.Vector3(a[0],2.35,a[1]),new THREE.Vector3(b[0],2.35,b[1])]),gratMat));
-    labelSprite(s,lon+'°E',a[0],3.2,a[1]+3.2,1.7,'#2f5d33');
+    labelSprite(s,lon+'°E',a[0],3.2,a[1]+3.2,1.5,'#2f5d33');
   });
-  /* 北向標 */
   var northQ=P(55.0,23.6);
   cone(s,1.15,3.6,0x1d5c38,northQ[0],3.4,northQ[1],4).rotation.x=-Math.PI/2;
-  labelPill(s,'北','N',northQ[0],5.4,northQ[1]-3.4,2.6,'rgba(29,92,56,0.92)');
+  labelPill(s,'北','N',northQ[0],5.4,northQ[1]-3.4,2.0,'rgba(29,92,56,0.92)');
   var plQ=P(52.3,19.4),balQ=P(55.45,17.6),bayQ=P(54.75,19.3);
-  labelSprite(s,'波蘭 POLAND',plQ[0]-16,8,plQ[1]+10,3.2,'#1d5c38');
-  labelSprite(s,'波羅的海 Baltic Sea',balQ[0],3.6,balQ[1],3.2,'#0d5a6e');
-  labelSprite(s,'格但斯克灣 Gdańsk Bay',bayQ[0]+10,4.2,bayQ[1]-2,2.6,'#0d5a6e');
-  labelSprite(s,'德國 Germany',P(52.4,13.6)[0],3.4,P(52.4,13.6)[1],2.2,'#6a7a5e');
-  labelSprite(s,'捷克 Czechia',P(49.6,16.2)[0],3.4,P(49.6,16.2)[1]+4,2.2,'#6a7a5e');
-  labelSprite(s,'烏克蘭 Ukraine',P(51.2,25.2)[0],3.4,P(51.2,25.2)[1],2.2,'#6a7a5e');
+  labelSprite(s,'波蘭 POLAND',plQ[0]-16,8,plQ[1]+10,2.6,'#1d5c38');
+  labelSprite(s,'波羅的海 Baltic Sea',balQ[0]-8,3.6,balQ[1]-3,2.4,'#0d5a6e');
+  labelSprite(s,'格但斯克灣 Gdańsk Bay',bayQ[0]+14,4.2,bayQ[1]-5,2.0,'#0d5a6e');
+  labelSprite(s,'德國 Germany',P(52.4,13.6)[0],3.4,P(52.4,13.6)[1],1.9,'#6a7a5e');
+  labelSprite(s,'捷克 Czechia',P(49.6,16.2)[0],3.4,P(49.6,16.2)[1]+4,1.9,'#6a7a5e');
+  labelSprite(s,'烏克蘭 Ukraine',P(51.2,25.2)[0],3.4,P(51.2,25.2)[1],1.9,'#6a7a5e');
+
   var focuses={};
-  function focusAt(name,lat,lon,dist,h,lookY){
+  function focusAt(name,lat,lon,dist,h,lookY,az){
     var q=P(lat,lon);
-    focuses[name]={pos:new THREE.Vector3(q[0]+dist*0.5,h,q[1]+dist*0.85),
-                   look:new THREE.Vector3(q[0],lookY||3.6,q[1])};
+    var a=(az==null?0.52:az);
+    focuses[name]={
+      pos:new THREE.Vector3(q[0]+Math.sin(a)*dist, h, q[1]+Math.cos(a)*dist),
+      look:new THREE.Vector3(q[0], lookY||3.8, q[1])
+    };
     return q;
   }
-  /* 每城：金珠定位＋光柱＋中英大標籤（標籤可扇形偏移，引線連回真座標） */
-  var cityBeams=[];
-  function cityPin(zh,en,q,dx,dz,labelY,scale,bg){
-    var bead=sph(s,0.62,0xe09a2e,q[0],3.1,q[1],EM(0xe09a2e,1.15));
+
+  var cityBeams=[], pickables=[], cityLabels=[];
+  function cityPin(stationZh,dispZh,en,q,dx,dz,labelY,scale,bg){
+    var bead=sph(s,0.58,0xe09a2e,q[0],3.1,q[1],EM(0xe09a2e,1.1));
     bead.castShadow=false;
-    var beam=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.3,7.5,8),
-      new THREE.MeshBasicMaterial({color:0xffc766,transparent:true,opacity:0.5,depthWrite:false}));
-    beam.position.set(q[0],6.4,q[1]);s.add(beam);cityBeams.push(beam);
+    bead.userData.stationZh=stationZh;
+    pickables.push(bead);
+    var beam=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.26,6.2,8),
+      new THREE.MeshBasicMaterial({color:0xffc766,transparent:true,opacity:0.45,depthWrite:false}));
+    beam.position.set(q[0],5.8,q[1]);s.add(beam);cityBeams.push(beam);
     var lx=q[0]+dx,lz=q[1]+dz;
     if(Math.abs(dx)>0.5||Math.abs(dz)>0.5){
       var leader=new THREE.Line(new THREE.BufferGeometry().setFromPoints(
-        [new THREE.Vector3(q[0],3.6,q[1]),new THREE.Vector3(lx,labelY-1.2,lz)]),
-        new THREE.LineBasicMaterial({color:0x8a6d3b,transparent:true,opacity:0.9}));
+        [new THREE.Vector3(q[0],3.6,q[1]),new THREE.Vector3(lx,labelY-1.0,lz)]),
+        new THREE.LineBasicMaterial({color:0x785e32,transparent:true,opacity:0.85}));
       s.add(leader);
+      cityLabels.push({sp:leader,isLine:true,pos:new THREE.Vector3(lx,labelY,lz)});
     }
-    labelPill(s,zh,en,lx,labelY,lz,(scale||3.4)*1.38,bg);
+    /* 縮小過度放大的標籤尺寸（原 scale*1.38 → 改為 scale*0.84，清晰不互擋） */
+    var sp=labelPill(s,dispZh,en,lx,labelY,lz,(scale||3.2)*0.84,bg);
+    sp.userData.stationZh=stationZh;
+    pickables.push(sp);
+    cityLabels.push({sp:sp,isLine:false,pos:sp.position});
   }
+
   var gableCols=[0xc46a4a,0xd9a85c,0x7d9a94,0xe3d3ae,0xb25a40,0x8aa5b5,0xd98d5c];
-  /* 格但斯克灣集中區：放大逐點 */
-  var gdQ=focusAt('格但斯克',54.3520,18.6466,13,10,3.6);
+
+  /* 格但斯克灣五城：拉開聚焦距離（20~23）、不同觀測角避免互擋，標籤扇形錯落不重疊 */
+  var gdQ=focusAt('格但斯克',54.3520,18.6466,22,16.5,4.2,0.55);
   (function(){var g=new THREE.Group();g.position.set(gdQ[0],2.25,gdQ[1]);s.add(g);
     box(g,2.6,9,3.0,0xa8503a,-2.2,4.5,0);box(g,2.6,9,3.0,0xb25a40,2.2,4.5,0);
     var rf=box(g,7.4,1.0,3.8,0x6e4a30,0,10.2,0);rf.rotation.z=0.15;
     for(var i=0;i<4;i++)gabledHouse(g,4.6,-3.4+i*2.3,2.0,3.6+((i*29)%3),gableCols[i%7],0x7c4a34,-Math.PI/2,0);g.scale.setScalar(0.82);})();
-  cityPin('格但斯克','Gdańsk',gdQ,-1,11.5,11,3.9);
-  var sopQ=focusAt('索波特',54.4418,18.5601,12,9.5,3.4);
-  (function(){var g=new THREE.Group();g.position.set(sopQ[0],0,gopQz(sopQ));s.add(g);
-    function gopQz(q){return q[1];}
+  cityPin('格但斯克','格但斯克','Gdańsk',gdQ,-5.5,9.0,10.5,3.2);
+
+  var sopQ=focusAt('索波特',54.4418,18.5601,20,15.5,3.6,-0.75);
+  (function(){var g=new THREE.Group();g.position.set(sopQ[0],0,sopQ[1]);s.add(g);
     box(g,11,0.5,2.6,0xa9825c,-4.5,2.3,0);
     for(var i=0;i<5;i++){cyl(g,0.22,0.22,2.3,0x7c5f3e,-9+i*2.4,1.1,1.1,7);
                           cyl(g,0.22,0.22,2.3,0x7c5f3e,-9+i*2.4,1.1,-1.1,7);}
     box(g,3.6,2.4,3.6,0xf2ead6,1.8,3.4,0);prism(g,4.1,1.6,4.1,0x4a7d84,1.8,4.6,0);g.scale.setScalar(0.88);})();
-  cityPin('索波特','Sopot',sopQ,-13.5,1.5,11,3.8);
-  var gdyQ=focusAt('格丁尼亞',54.5233,18.6040,12,9.5,3.6);
+  cityPin('索波特','索波特','Sopot',sopQ,-16.5,2.5,11.0,3.1);
+
+  var gdyQ=focusAt('格丁尼亞',54.5233,18.6040,21,16.0,4.2,-0.55);
   var boat=new THREE.Group();boat.scale.setScalar(0.82);boat.position.set(gdyQ[0]-2,0.1,gdyQ[1]);boat.rotation.y=0.6;s.add(boat);
   box(boat,7,1.4,2.4,0x274b5c,0,0.85,0);box(boat,6.2,0.5,2.7,0xf4f1e6,0,1.8,0);
   cyl(boat,0.13,0.17,9.5,0x6e4a30,0.3,6.2,0,7);cyl(boat,0.11,0.15,7.6,0x6e4a30,-2.1,5.3,0,7);
@@ -1444,80 +1532,94 @@ function buildPoland(){
   sail(boat,0.45,2.3,4.1,7.8);sail(boat,0.15,2.3,-3.0,6.9);sail(boat,-1.95,2.3,2.9,6.0);
   box(s,3.4,3.0,3.0,0xe8dcc0,gdyQ[0]+3.4,3.0,gdyQ[1]+1.5);
   prism(s,3.8,1.4,3.4,0x4a7d84,gdyQ[0]+3.4,4.5,gdyQ[1]+1.5);
-  cityPin('格丁尼亞','Gdynia',gdyQ,-12,-9.5,12.5,3.8);
-  var helQ=focusAt('海爾半島',54.6081,18.8010,12,9.5,3.8);
+  cityPin('格丁尼亞','格丁尼亞','Gdynia',gdyQ,-15.5,-9.5,13.0,3.1);
+
+  var helQ=focusAt('海爾半島',54.6081,18.8010,21,16.5,4.8,0.35);
   (function(){var g=new THREE.Group();g.position.set(helQ[0],1.1,helQ[1]);s.add(g);
     cyl(g,1.0,1.35,7.5,0xc2553a,0,3.75,0,14);
     cyl(g,1.05,1.05,1.1,0xf6f3ea,0,5.6,0,14);
     cyl(g,0.85,0.85,1.1,0x2b343b,0,8.0,0,14);
     sph(g,0.55,0xffd98a,0,8.05,0,EM(0xffd98a,1.2));
     cone(g,1.0,1.4,0x2b343b,0,9.2,0,14);g.scale.setScalar(0.88);})();
-  cityPin('海爾半島','Hel Peninsula',helQ,11.5,-8.5,12.5,3.8);
-  var wesQ=focusAt('西盤半島・第22站合照',54.4093,18.6700,13,10,4.4);
+  cityPin('海爾半島','海爾半島','Hel Peninsula',helQ,6.5,-11.5,13.5,3.1);
+
+  var wesQ=focusAt('西盤半島・第22站合照',54.4093,18.6700,22,16.5,5.2,0.85);
   (function(){var g=new THREE.Group();g.position.set(wesQ[0],2.25,wesQ[1]);s.add(g);
     cyl(g,3.6,4.6,1.3,0xb9b2a2,0,0.65,0,18);
     var slab=box(g,1.9,13,0.95,0x9aa0a4,0,7.6,0);slab.rotation.z=0.045;
     sph(g,0.7,0xd9ae55,0,14.6,0,EM(0xd9ae55,1.0));
-    /* 第 22 站合照小人保留 */
     [[-2.2,3.2,0x1d4e5e],[-0.8,3.5,0xc2553a],[0.7,3.5,0x2f7d3a],[2.1,3.2,0xd9ae55]].forEach(function(p){
       box(g,0.55,1.15,0.45,p[2],p[0],1.9,p[1]);sph(g,0.34,0xe8b98d,p[0],2.85,p[1]);});g.scale.setScalar(0.92);})();
-  cityPin('西盤半島・第22站','Westerplatte',wesQ,13.5,5,11.5,3.9);
-  focuses['格但斯克灣集中區']={pos:new THREE.Vector3(gdQ[0]+3,21,gdQ[1]+25),
-    look:new THREE.Vector3((gdQ[0]+helQ[0])/2,2.5,(gdQ[1]+helQ[1])/2)};
-  /* 內陸各城 */
-  var malQ=focusAt('馬爾堡',54.0399,19.0270,14,10.5,4.2);
+  cityPin('西盤半島・第22站合照','西盤半島・第22站','Westerplatte',wesQ,15.5,-3.5,13.0,3.1);
+
+  focuses['格但斯克灣集中區']={
+    pos:new THREE.Vector3(gdQ[0]+8,29,gdQ[1]+34),
+    look:new THREE.Vector3((gdQ[0]+helQ[0])/2,3.2,(gdQ[1]+helQ[1])/2)
+  };
+
+  /* 內陸各城：拉遠鏡頭讓完整地標與河道入鏡，錯開馬爾堡與灣區標籤 */
+  var malQ=focusAt('馬爾堡',54.0399,19.0270,24,18,4.6,0.62);
   (function(){var g=new THREE.Group();g.position.set(malQ[0],2.25,malQ[1]);g.rotation.y=0.3;s.add(g);
     box(g,13,4.6,9.5,0xa8503a,0,2.3,0);box(g,8.6,7.2,6.6,0xb25a40,0,3.6,0);
     prism(g,9.2,2.9,7.2,0x4a3a34,0,7.2,0);
     [[-6.2,-4.2],[6.2,-4.2],[-6.2,4.2],[6.2,4.2]].forEach(function(p){
       cyl(g,1.55,1.8,8,0x9c4a34,p[0],4,p[1],12);cone(g,2.05,3.1,0x3d4a4a,p[0],9.55,p[1],12);});
     cyl(g,2.1,2.4,11,0xa8503a,2.7,5.5,-0.8,14);cone(g,2.8,3.9,0x3d4a4a,2.7,12.9,-0.8,14);g.scale.setScalar(0.78);})();
-  cityPin('馬爾堡','Malbork',malQ,14,7,14,3.7);
-  var torQ=focusAt('托倫',53.0138,18.5984,12,9.5,3.6);
+  cityPin('馬爾堡','馬爾堡','Malbork',malQ,16.5,5.5,11.0,3.1);
+
+  var torQ=focusAt('托倫',53.0138,18.5984,22,16.5,4.2,0.48);
   for(var ti=0;ti<4;ti++)gabledHouse(s,torQ[0]-3.6+ti*2.4,torQ[1],2.1,3.8+((ti*31)%3),gableCols[(ti+2)%7],0x6e3a2c,0,2.25);
   cyl(s,1.35,1.6,9.5,0x9c4a34,torQ[0]+4.6,7.0,torQ[1]-1,12);
   cone(s,1.85,3.1,0x3d4a4a,torQ[0]+4.6,13.25,torQ[1]-1,12);
-  cityPin('托倫','Toruń',torQ,-8.5,3,12.5,3.4);
-  var warQ=focusAt('華沙',52.2297,21.0122,14,11,4.5);
+  cityPin('托倫','托倫','Toruń',torQ,-10.0,3.5,11.5,3.0);
+
+  var warQ=focusAt('華沙',52.2297,21.0122,25,18.5,5.2,0.52);
   (function(){var g=new THREE.Group();g.position.set(warQ[0],2.25,warQ[1]);s.add(g);
     var skyCols=[0x8aa5b5,0x6e8a9c,0xa8bcc8,0x7d9a94];
     for(var i=0;i<7;i++){var hh=6+((i*41)%9);
       box(g,2.8,hh,2.8,skyCols[i%4],-5.4+(i%4)*3.6,hh/2,-2.6+Math.floor(i/4)*4.4);}
     box(g,3.4,11,3.4,0xd8c9a8,3.8,5.5,2.6);cone(g,1.7,4.6,0x8a97a3,3.8,13.3,2.6,4);g.scale.setScalar(0.85);})();
-  cityPin('華沙・首都','Warsaw',warQ,0,0,19.5,3.9,'rgba(154,44,32,0.94)');
-  var kazQ=focusAt('卡齊米日多爾尼',51.3200,21.9480,11,9,3.4);
+  cityPin('華沙','華沙・首都','Warsaw',warQ,0,-1.5,18.5,3.4,'rgba(154,44,32,0.94)');
+
+  var kazQ=focusAt('卡齊米日多爾尼',51.3200,21.9480,20,15.5,3.8,0.45);
   for(var ki=0;ki<3;ki++)gabledHouse(s,kazQ[0]-2.6+ki*2.6,kazQ[1],2.2,3.6+ki*0.5,gableCols[(ki+4)%7],0x7c4a34,0.2,2.25);
-  cityPin('卡齊米日多爾尼','Kazimierz Dolny',kazQ,3,7.5,11,3.4);
-  var lodQ=focusAt('羅茲',51.7592,19.4560,11,9,3.4);
+  cityPin('卡齊米日多爾尼','卡齊米日多爾尼','Kazimierz Dolny',kazQ,7.5,6.5,10.5,3.0);
+
+  var lodQ=focusAt('羅茲',51.7592,19.4560,21,15.5,4.0,0.48);
   (function(){var g=new THREE.Group();g.position.set(lodQ[0],2.25,lodQ[1]);s.add(g);
     box(g,6.4,3.4,3.6,0xb25a40,0,1.7,0);prism(g,6.8,1.7,4.0,0x4a3a34,0,3.4,0);
     cyl(g,0.55,0.7,7.5,0x9c4a34,3.9,3.75,-0.8,10);})();
-  cityPin('羅茲','Łódź',lodQ,-8,7,11.5,3.4);
-  var wroQ=focusAt('弗羅茨瓦夫',51.1079,17.0385,12,9.5,3.6);
+  cityPin('羅茲','羅茲','Łódź',lodQ,-7.5,6.5,11.0,3.0);
+
+  var wroQ=focusAt('弗羅茨瓦夫',51.1079,17.0385,22,16.5,4.2,0.50);
   for(var wi2=0;wi2<4;wi2++)gabledHouse(s,wroQ[0]-3.6+wi2*2.4,wroQ[1]+1.2,2.1,3.8+((wi2*23)%3),gableCols[wi2%7],0x6e3a2c,0,2.25);
   dome(s,2.6,0x4a7d84,wroQ[0]+1.2,5.35,wroQ[1]-2.8);
   cyl(s,2.6,2.9,3.1,0xe8dcc0,wroQ[0]+1.2,3.8,wroQ[1]-2.8,16);
-  cityPin('弗羅茨瓦夫','Wrocław',wroQ,-1,8,12.5,3.5);
-  var kraQ=focusAt('克拉科夫',50.0617,19.9373,13,10,4);
+  cityPin('弗羅茨瓦夫','弗羅茨瓦夫','Wrocław',wroQ,-1.5,8.0,11.5,3.1);
+
+  var kraQ=focusAt('克拉科夫',50.0617,19.9373,24,17.5,4.5,0.52);
   (function(){var g=new THREE.Group();g.position.set(kraQ[0],2.25,kraQ[1]);s.add(g);
     box(g,7.6,3.8,5.4,0xc9b892,0,1.9,0);prism(g,8.0,2.2,5.8,0x35707c,0,3.8,0);
     cyl(g,1.15,1.4,10,0xc9b892,-3.2,5,-1.4,12);cone(g,1.55,3.4,0x35707c,-3.2,11.7,-1.4,12);
     cyl(g,0.95,1.15,8.2,0xbfae8c,3.2,4.1,-1.4,12);cone(g,1.3,2.8,0x8a5a3a,3.2,9.6,-1.4,12);g.scale.setScalar(0.88);})();
-  cityPin('克拉科夫','Kraków',kraQ,-7.5,6.5,15,3.6);
-  var wieQ=focusAt('維利奇卡',49.9830,20.0557,11,9,3.2);
+  cityPin('克拉科夫','克拉科夫','Kraków',kraQ,-7.0,7.5,14.0,3.2);
+
+  var wieQ=focusAt('維利奇卡',49.9830,20.0557,21,15.5,3.8,0.68);
   (function(){var g=new THREE.Group();g.position.set(wieQ[0],2.25,wieQ[1]);s.add(g);
     box(g,4.6,2.8,3.6,0xe8dcc0,0,1.4,0);prism(g,5.0,1.6,4.0,0x4a7d84,0,2.8,0);
     cyl(g,1.5,1.9,1.6,0x8a97a3,3.4,0.8,0.6,12);})();
-  cityPin('維利奇卡','Wieliczka',wieQ,10,7.5,11,3.3);
-  var oswQ=focusAt('奧斯威辛',50.0389,19.1713,11,9,3.2);
+  cityPin('維利奇卡','維利奇卡','Wieliczka',wieQ,11.0,6.5,10.5,2.9);
+
+  var oswQ=focusAt('奧斯威辛',50.0389,19.1713,21,15.5,3.8,-0.45);
   (function(){var g=new THREE.Group();g.position.set(oswQ[0],2.25,oswQ[1]);s.add(g);
     box(g,5.6,2.6,3.4,0x9a8f80,0,1.3,0);prism(g,6.0,1.5,3.8,0x5d564c,0,2.6,0);
     box(g,0.5,3.4,0.5,0x6e6558,-3.6,1.7,1.9);box(g,0.5,3.4,0.5,0x6e6558,3.6,1.7,1.9);
     box(g,7.7,0.45,0.45,0x6e6558,0,3.55,1.9);})();
-  cityPin('奧斯威辛','Oświęcim',oswQ,-10.5,8,11,3.3,'rgba(74,68,60,0.94)');
+  cityPin('奧斯威辛','奧斯威辛','Oświęcim',oswQ,-10.5,8.5,10.5,2.9,'rgba(74,68,60,0.94)');
+
   /* 琥珀珠＋維斯瓦河光帶（分層） */
   [gdQ,sopQ,gdyQ,helQ,wesQ,malQ,torQ,warQ,kazQ,lodQ,wroQ,kraQ,wieQ,oswQ].forEach(function(q,i){
-    var halo=new THREE.Mesh(new THREE.TorusGeometry(1.25,0.13,8,32),EM(0xe09a2e,0.85));
+    var halo=new THREE.Mesh(new THREE.TorusGeometry(1.2,0.12,8,28),EM(0xe09a2e,0.85));
     halo.position.set(q[0],2.95,q[1]);halo.rotation.x=Math.PI/2.4;s.add(halo);
     regLayer(s,halo,i%2?3:2);
   });
@@ -1525,29 +1627,196 @@ function buildPoland(){
   tube(s,riverPts.map(function(p){var q=P(p[0],p[1]);return [q[0],2.8,q[1]];}),0.42,0x2a7d9c,1,false,true);
   tube(s,riverPts.map(function(p){var q=P(p[0],p[1]);return [q[0]+1.3,2.95,q[1]+1.3];}),0.26,0xffc766,2,false,true);
   tube(s,riverPts.map(function(p){var q=P(p[0],p[1]);return [q[0]+2.6,2.95,q[1]+2.6];}),0.24,0xe8734d,3,false,true);
+
+  /* 動畫＋鏡頭靠近自動淡出標籤（徹底解決穿進巨型標籤遮擋問題） */
   s.userData.anim.push(function(t){
     boat.position.y=0.1+Math.sin(t*0.8)*0.18;boat.rotation.z=Math.sin(t*0.6)*0.03;
-    cityBeams.forEach(function(bm,i){bm.material.opacity=0.34+0.22*Math.sin(t*2.1+i*0.9);});
+    cityBeams.forEach(function(bm,i){bm.material.opacity=0.34+0.20*Math.sin(t*2.1+i*0.9);});
   });
+  function updateLabelFade(){
+    cityLabels.forEach(function(item){
+      var d=camera.position.distanceTo(item.pos);
+      /* 距離小於 30 時平滑淡出至完全隱藏，確保近景 0 遮擋 */
+      var op=Math.max(0,Math.min(1,(d-24)/22));
+      item.sp.material.opacity=item.isLine?op*0.85:op;
+      item.sp.visible=op>0.04;
+    });
+  }
   var camPts=[];for(var i2=0;i2<=10;i2++){var ca=1.14+(Math.PI-2.28)*i2/10;
-    camPts.push(new THREE.Vector3(Math.cos(ca)*56-2,66,Math.sin(ca)*56));}
-  return {scene:s,closed:false,lookY:2,fixedLook:new THREE.Vector3(-2,2,-1),focuses:focuses,mobileZoom:1.22,
+    camPts.push(new THREE.Vector3(Math.cos(ca)*58-2,68,Math.sin(ca)*58));}
+  return {scene:s,closed:false,lookY:2,fixedLook:new THREE.Vector3(-2,2,-1),focuses:focuses,
+    mobileZoom:1.25,pickables:pickables,updateLabelFade:updateLabelFade,
     path:new THREE.CatmullRomCurve3(camPts,true)};
 }
 
-
-/* ── 場景管理與飛行 ───────────────────────────────────── */
+/* ── 場景管理、照片資料對應、按需渲染 ─────────────────────────────── */
 var builders={turkiye:buildTurkiye,greece:buildGreece,poland:buildPoland};
-var worlds={},active='turkiye',layerLevel=3;
+var worlds={},active='turkiye',layerLevel=3,selectedStation=null;
 var flying=true,flightT=0,flightDir=1,dragAngle=0,zoom=1,arrived=false;
 var camAnim=null,holdPose=null,curPose=null,smoothPose=null;
 var cruiseMode='follow',shipPaused=false;
 var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 if(reduced)flying=false;
-var camera=new THREE.PerspectiveCamera(52,1,0.5,460);
+var camera=new THREE.PerspectiveCamera(52,1,0.5,480);
+
+/* 照片資料（由 ../data/stations.json 載入並精準對應各城市） */
+var ALL_STATIONS=null;
+var CITY_PHOTOS={};
+
+function buildCityPhotoMap(stations){
+  var byN={};
+  stations.forEach(function(s){byN[s.n]=s;});
+  function pick(n,pred){
+    var s=byN[n]; if(!s)return [];
+    return (pred?s.photos.filter(pred):s.photos).map(function(p){
+      return {f:'../'+p.f,t:'../'+p.t,cap:p.cap||s.zh,capEn:p.capEn||s.en||'',day:p.day||s.date||''};
+    });
+  }
+  /* 波蘭 14 城市＋格但斯克灣集中區（合計精準 383 張，0 遺漏） */
+  var gd=pick(17,function(p){return p.day==='2026-06-25';}).concat(pick(19));
+  var sop=pick(21,function(p){return p.day==='2026-06-26';});
+  var gdy=pick(21,function(p){return p.day==='2026-06-27';});
+  var hel=pick(22,function(p){return p.day==='2026-06-28';});
+  var wes=pick(22,function(p){return p.day==='2026-06-29';});
+  CITY_PHOTOS['poland:格但斯克灣集中區']=gd.concat(sop,gdy,hel,wes);
+  CITY_PHOTOS['poland:格但斯克']=gd;
+  CITY_PHOTOS['poland:索波特']=sop;
+  CITY_PHOTOS['poland:格丁尼亞']=gdy;
+  CITY_PHOTOS['poland:海爾半島']=hel;
+  CITY_PHOTOS['poland:西盤半島・第22站合照']=wes;
+  CITY_PHOTOS['poland:馬爾堡']=pick(20);
+  CITY_PHOTOS['poland:托倫']=pick(15);
+  CITY_PHOTOS['poland:華沙']=pick(13)
+    .concat(pick(17,function(p){return p.day==='2026-06-21';}))
+    .concat(pick(25,function(p){return p.day==='2026-07-08'||p.day==='2026-07-09';}));
+  CITY_PHOTOS['poland:卡齊米日多爾尼']=pick(14);
+  CITY_PHOTOS['poland:羅茲']=pick(16);
+  CITY_PHOTOS['poland:弗羅茨瓦夫']=pick(18);
+  CITY_PHOTOS['poland:克拉科夫']=pick(22,function(p){return p.day==='2026-07-01';})
+    .concat(pick(23))
+    .concat(pick(25,function(p){return p.day==='2026-07-06'||p.day==='2026-07-07';}));
+  CITY_PHOTOS['poland:維利奇卡']=pick(24,function(p){return p.day==='2026-07-04';});
+  CITY_PHOTOS['poland:奧斯威辛']=pick(24,function(p){return p.day==='2026-07-05'||p.day==='2026-07-06';});
+  CITY_PHOTOS['poland:__ALL__']=stations.filter(function(s){return s.country==='波蘭';})
+    .reduce(function(a,s){return a.concat(pick(s.n));},[]);
+
+  /* 土耳其對應 */
+  CITY_PHOTOS['turkiye:以弗所']=pick(3);
+  CITY_PHOTOS['turkiye:藍色清真寺與大巴扎']=pick(4);
+  CITY_PHOTOS['turkiye:跨海大橋']=pick(4).concat(pick(12));
+  CITY_PHOTOS['turkiye:伊斯坦堡・夏再訪']=pick(12);
+  CITY_PHOTOS['turkiye:聖索菲亞大教堂']=pick(4).concat(pick(12));
+  CITY_PHOTOS['turkiye:__ALL__']=pick(3).concat(pick(4),pick(12));
+
+  /* 希臘・義大利對應 */
+  var ath=pick(1).concat(pick(7),pick(8),pick(11));
+  CITY_PHOTOS['greece:雅典首都區']=ath;
+  CITY_PHOTOS['greece:衛城・帕德嫩神殿']=pick(7);
+  CITY_PHOTOS['greece:憲法廣場']=pick(1);
+  CITY_PHOTOS['greece:普拉卡老城']=pick(11);
+  CITY_PHOTOS['greece:莫納斯提拉基']=pick(11);
+  CITY_PHOTOS['greece:奧林匹亞宙斯神殿']=pick(1);
+  CITY_PHOTOS['greece:國立考古博物館']=pick(8);
+  CITY_PHOTOS['greece:比雷埃夫斯港']=pick(2);
+  CITY_PHOTOS['greece:德爾菲']=pick(9);
+  CITY_PHOTOS['greece:梅特歐拉']=pick(10);
+  CITY_PHOTOS['greece:科孚島']=pick(5);
+  CITY_PHOTOS['greece:聖托里尼']=pick(2);
+  CITY_PHOTOS['greece:巴里']=pick(6);
+  CITY_PHOTOS['greece:阿爾貝羅貝洛・蘑菇屋']=pick(6);
+  CITY_PHOTOS['greece:__ALL__']=stations.filter(function(s){return s.country==='希臘'||s.country==='義大利';})
+    .reduce(function(a,s){return a.concat(pick(s.n));},[]);
+}
+
+function getCurrentPhotos(){
+  var key=selectedStation?(active+':'+selectedStation.zh):(active+':__ALL__');
+  return CITY_PHOTOS[key]||CITY_PHOTOS[active+':__ALL__']||[];
+}
+
+function updateDockStatus(){
+  var d=REGIONS[active];
+  var cityEl=document.getElementById('dock-city');
+  var metaEl=document.getElementById('dock-meta');
+  var cntEl=document.getElementById('dock-count');
+  var btnP=document.getElementById('btn-photos');
+  var photos=getCurrentPhotos();
+  cntEl.textContent=photos.length;
+  btnP.disabled=(photos.length===0&&!ALL_STATIONS);
+  if(selectedStation){
+    cityEl.innerHTML=escHtml(selectedStation.zh)+' <span class="en">'+escHtml(selectedStation.en)+'</span>';
+    metaEl.textContent='📅 '+(selectedStation.date||'')+' · 可拖曳旋轉 3D・點右側看本城照片';
+  }else{
+    var rName=active==='poland'?'波蘭全圖':active==='greece'?'希臘・義大利':'土耳其';
+    var rEn=active==='poland'?'Poland':active==='greece'?'Greece & Italy':'Türkiye';
+    cityEl.innerHTML=rName+' <span class="en">'+rEn+'</span>';
+    metaEl.textContent='點下方城市或 3D 標籤飛過去・可雙指縮放拖曳';
+  }
+}
+
+/* ── 專屬照片抽屜 Modal & 原圖燈箱 Lightbox ──────────────────────── */
+var modalEl=document.getElementById('photo-modal');
+var lbEl=document.getElementById('lb');
+var modalPhotos=[], lbIndex=0;
+
+function openPhotoModal(){
+  modalPhotos=getCurrentPhotos();
+  if(!modalPhotos.length)return;
+  var title=selectedStation?(selectedStation.zh+' '+selectedStation.en):(active==='poland'?'波蘭全部照片 Poland':active==='greece'?'希臘・義大利全部照片':'土耳其全部照片');
+  var sub=(selectedStation&&selectedStation.date?('📅 '+selectedStation.date+' · '):'')+'共 '+modalPhotos.length+' 張照片（點任一張看高解析原圖）';
+  document.getElementById('modal-h2').textContent=title;
+  document.getElementById('modal-sub').textContent=sub;
+  var grid=document.getElementById('modal-grid');
+  grid.innerHTML=modalPhotos.map(function(p,i){
+    return '<figure class="modal-card" data-idx="'+i+'">'+
+      '<img loading="lazy" src="'+p.t+'" alt="'+escHtml(p.cap)+'">'+
+      '<figcaption>'+(p.day?'<span class="day">'+escHtml(p.day)+'</span>':'')+
+      escHtml(p.cap)+(p.capEn?'<span class="en">'+escHtml(p.capEn)+'</span>':'')+'</figcaption></figure>';
+  }).join('');
+  modalEl.hidden=false;
+  document.body.style.overflow='hidden';
+}
+function closePhotoModal(){
+  modalEl.hidden=true;
+  if(lbEl.hidden)document.body.style.overflow='';
+}
+function openLightbox(idx){
+  if(!modalPhotos.length)return;
+  lbIndex=(idx+modalPhotos.length)%modalPhotos.length;
+  var p=modalPhotos[lbIndex];
+  document.getElementById('lb-cnt').textContent=(lbIndex+1)+' / '+modalPhotos.length;
+  var img=document.getElementById('lb-img');
+  img.src=p.f; img.alt=p.cap;
+  document.getElementById('lb-cap').innerHTML=
+    (p.day?'<strong>'+escHtml(p.day)+'</strong> · ':'')+escHtml(p.cap)+
+    (p.capEn?'<span class="en">'+escHtml(p.capEn)+'</span>':'');
+  lbEl.hidden=false;
+}
+function closeLightbox(){
+  lbEl.hidden=true;
+  if(modalEl.hidden)document.body.style.overflow='';
+}
+document.getElementById('btn-photos').addEventListener('click',openPhotoModal);
+document.getElementById('modal-close').addEventListener('click',closePhotoModal);
+document.getElementById('modal-grid').addEventListener('click',function(e){
+  var card=e.target.closest('.modal-card');
+  if(card)openLightbox(parseInt(card.dataset.idx,10));
+});
+document.getElementById('lb-prev').addEventListener('click',function(){openLightbox(lbIndex-1);});
+document.getElementById('lb-next').addEventListener('click',function(){openLightbox(lbIndex+1);});
+document.getElementById('lb-close').addEventListener('click',closeLightbox);
+document.addEventListener('keydown',function(e){
+  if(!lbEl.hidden){
+    if(e.key==='Escape')closeLightbox();
+    else if(e.key==='ArrowLeft')openLightbox(lbIndex-1);
+    else if(e.key==='ArrowRight')openLightbox(lbIndex+1);
+  }else if(!modalEl.hidden&&e.key==='Escape'){closePhotoModal();}
+});
 
 function getWorld(key){
-  if(!worlds[key])worlds[key]=builders[key]();
+  if(!worlds[key]){
+    worlds[key]=builders[key]();
+    renderer.shadowMap.needsUpdate=true;
+  }
   return worlds[key];
 }
 function applyLayers(){
@@ -1558,10 +1827,12 @@ function applyLayers(){
   document.querySelectorAll('.tr-group').forEach(function(g){
     g.style.display=(parseInt(g.dataset.layer,10)<=layerLevel)?'':'none';
   });
+  renderer.shadowMap.needsUpdate=true;
+  markDirty();
 }
 function escHtml(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function renderGallery(){
-  var box=document.getElementById('tr-groups');box.innerHTML='';
+  var box=document.getElementById('tr-groups');if(!box)return;box.innerHTML='';
   TR_GROUPS.forEach(function(g){
     var sec=document.createElement('section');
     sec.className='tr-group';sec.dataset.layer=g.layer;sec.id='tr-stop-'+g.n;
@@ -1572,77 +1843,95 @@ function renderGallery(){
         escHtml(it.zh)+'<span class="en">'+escHtml(it.en)+'</span></figcaption></figure>';
     }).join('');
     sec.innerHTML='<div class="tr-group-head"><h3>第 '+g.n+' 站・'+escHtml(g.zh)+'</h3>'+
-      '<span class="meta">'+escHtml(g.season)+'・'+escHtml(g.date)+'・照片 '+g.photoCount+' 張＋解析圖／地圖 '+g.artCount+' 張（個人照排在本站前面）<br>'+
-      '<span class="en">Stop '+g.n+' · '+escHtml(g.en)+' · '+g.photoCount+' photos + '+g.artCount+' plates/maps</span></span></div>'+
+      '<span class="meta">'+escHtml(g.season)+'・'+escHtml(g.date)+'・照片 '+g.photoCount+' 張＋解析圖／地圖 '+g.artCount+' 張</span></div>'+
       '<div class="tr-btns">'+
       '<a class="tr-btn photo" href="#tr-stop-'+g.n+'">📷 看照片<span class="en">See photos ('+(g.photoCount+g.artCount)+')</span></a>'+
-      '<a class="tr-btn source" href="'+g.url+'" target="_blank" rel="noopener">🏛 原石板路本站<span class="en">Original cobblestone stop '+g.n+'</span></a></div>'+
+      '<a class="tr-btn source" href="'+g.url+'" target="_blank" rel="noopener">🏛 原石板路本站<span class="en">Original stop '+g.n+'</span></a></div>'+
       '<div class="photo-grid">'+figs+'</div>';
     box.appendChild(sec);
   });
 }
 function setInfo(zh,en,bodyZh,bodyEn,geo){
   var geoHtml=geo?'<p><strong>經緯度 Coordinates：'+geo[0].toFixed(4)+'°N, '+geo[1].toFixed(4)+'°E</strong>'+
-    '<span class="en-line en">（來源：原石板路站點資料／OpenStreetMap 查核，WGS84；地圖以等距圓柱投影落點） Source: original stop data / OpenStreetMap, WGS84, equirectangular projection.</span></p>':'';
+    '<span class="en-line">（來源：原石板路站點資料／OpenStreetMap，WGS84）</span></p>':'';
   document.getElementById('info').innerHTML=
-    '<h3>'+zh+'<span class="en">'+en+'</span></h3><p>'+bodyZh+'</p><p class="en-line en">'+bodyEn+'</p>'+geoHtml;
+    '<h3>'+escHtml(zh)+'<span class="en">'+escHtml(en)+'</span></h3><p>'+escHtml(bodyZh)+'</p><p class="en-line">'+escHtml(bodyEn)+'</p>'+geoHtml;
 }
+
+function selectStationByName(zh, openIfAlready){
+  var data=REGIONS[active];
+  var idx=data.stations.findIndex(function(s){return s.zh===zh;});
+  if(idx<0)return;
+  var st=data.stations[idx];
+  var boxEl=document.getElementById('chips');
+  var btn=boxEl.children[idx];
+  if(openIfAlready&&selectedStation&&selectedStation.zh===st.zh){
+    openPhotoModal();
+    return;
+  }
+  selectedStation=st;
+  boxEl.querySelectorAll('.chip').forEach(function(c){c.setAttribute('aria-pressed','false');});
+  if(btn){
+    btn.setAttribute('aria-pressed','true');
+    btn.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+  }
+  dragAngle=0;zoom=1;
+  var w=getWorld(active);
+  if(w.focuses&&w.focuses[st.zh]){
+    var f=w.focuses[st.zh];
+    camAnim={t:0,fromPos:curPose?curPose.pos.clone():f.pos.clone(),
+             fromLook:curPose?curPose.look.clone():f.look.clone(),
+             toPos:f.pos.clone(),toLook:f.look.clone()};
+    holdPose=null;smoothPose=null;setFlying(false);
+    if(w.triggerRise)w.triggerRise(f.look.x,f.look.z,16,elapsed);
+  }else{
+    flightT=st.t;arrived=(active==='turkiye'&&st.t>=1);
+    camAnim=null;holdPose=null;setFlying(false);
+  }
+  setInfo(st.zh,st.en,st.noteZh,st.noteEn,st.geo);
+  updateDockStatus();
+  markDirty();
+}
+
 function renderChips(){
   var data=REGIONS[active],boxEl=document.getElementById('chips');
   boxEl.innerHTML='';
   data.stations.forEach(function(st){
     var b=document.createElement('button');
     b.className='chip';b.setAttribute('aria-pressed','false');
-    var DM={'以弗所':'2026-01-27','藍色清真寺與大巴扎':'2026-01-28','跨海大橋':'2026-01-28／06-11～14','伊斯坦堡・夏再訪':'2026-06-11～14','聖索菲亞大教堂':'2026-01-28／06-12','雅典首都區':'2026-01-22～02-15','衛城・帕德嫩神殿':'2026-02-03～04','憲法廣場':'2026-01-22～25','普拉卡老城':'2026-01-22～02-15','莫納斯提拉基':'2026-01-22～25','奧林匹亞宙斯神殿':'2026-01-22～25','國立考古博物館':'2026-02-04～06','比雷埃夫斯港':'2026-01-26～02-02','德爾菲':'2026-02-07～10','梅特歐拉':'2026-02-11～12','科孚島':'2026-01-30','聖托里尼':'重要建築補點・造訪日期待查','巴里':'2026-01-26～02-02 郵輪期間','阿爾貝羅貝洛・蘑菇屋':'2026-01-31','格但斯克灣集中區':'2026-06-21～07-01','格但斯克':'2026-06-21～25','索波特':'2026-06-26～27','格丁尼亞':'2026-06-26～27','海爾半島':'2026-06-28～07-01','西盤半島・第22站合照':'2026-06-28～07-01','馬爾堡':'2026-06-24','托倫':'2026-06-19','華沙':'2026-06-15～21','卡齊米日多爾尼':'2026-06-18','羅茲':'2026-06-20','弗羅茨瓦夫':'2026-06-22','克拉科夫':'2026-07-02～05','維利奇卡':'2026-07-04～06','奧斯威辛':'2026-07-06～09'};
-    b.innerHTML=st.zh+'<span class="en">'+st.en+'</span>'+(DM[st.zh]?'<span class="en" style="color:#b7791f;font-weight:800">📅 '+DM[st.zh]+'</span>':'');
-    b.addEventListener('click',function(){
-      boxEl.querySelectorAll('.chip').forEach(function(c){c.setAttribute('aria-pressed','false');});
-      b.setAttribute('aria-pressed','true');
-      dragAngle=0;zoom=1;
-      var w=getWorld(active);
-      if(w.focuses&&w.focuses[st.zh]){
-        var f=w.focuses[st.zh];
-        camAnim={t:0,fromPos:curPose?curPose.pos.clone():f.pos.clone(),
-                 fromLook:curPose?curPose.look.clone():f.look.clone(),
-                 toPos:f.pos.clone(),toLook:f.look.clone()};
-        holdPose=null;smoothPose=null;setFlying(false);
-        if(w.triggerRise)w.triggerRise(f.look.x,f.look.z,16,elapsed);
-      }else{
-        flightT=st.t;arrived=(active==='turkiye'&&st.t>=1);
-        camAnim=null;holdPose=null;setFlying(false);
-      }
-      setInfo(st.zh,st.en,st.noteZh,st.noteEn,st.geo);
-      document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'start'});
-    });
+    b.innerHTML='<span>'+escHtml(st.zh)+'</span>'+
+      '<span class="en">'+escHtml(st.en)+'</span>'+
+      (st.date?'<span class="date">📅 '+escHtml(st.date)+'</span>':'');
+    b.addEventListener('click',function(){selectStationByName(st.zh,true);});
     boxEl.appendChild(b);
   });
 }
+
 function setFlying(on){
   flying=on;
-  var zh,en;
-  if(active==='turkiye'&&arrived&&!on){zh='再走一次到聖索菲亞';en='Walk to Hagia Sophia again';}
-  else if(active==='turkiye'){zh=on?'暫停前進':'繼續前進';en=on?'Pause walking':'Keep walking';}
-  else if(active==='greece'&&on){zh='暫停航行';en='Pause sailing';}
-  else if(active==='greece'&&shipPaused){zh='繼續航行';en='Resume sailing';}
-  else if(active==='greece'){zh='回到郵輪';en='Back to the ship';}
-  else{zh=on?'暫停飛行':'繼續飛行';en=on?'Pause flight':'Resume flight';}
+  var zh;
+  if(active==='turkiye'&&arrived&&!on)zh='▶ 再走一次';
+  else if(active==='turkiye')zh=on?'⏸ 暫停':'▶ 前進';
+  else if(active==='greece'&&on)zh='⏸ 暫停';
+  else if(active==='greece'&&shipPaused)zh='▶ 續航';
+  else if(active==='greece')zh='▶ 回郵輪';
+  else zh=on?'⏸ 暫停':'▶ 飛行';
   document.getElementById('fly-zh').textContent=zh;
-  document.getElementById('fly-en').textContent=en;
   document.getElementById('btn-fly').setAttribute('aria-pressed',on?'true':'false');
+  markDirty();
 }
+
 function switchRegion(key){
-  active=key;flightT=(key==='turkiye'?0:0.5);flightDir=1;dragAngle=0;zoom=1;
+  active=key;selectedStation=null;flightT=(key==='turkiye'?0:0.5);flightDir=1;dragAngle=0;zoom=1;
   arrived=false;camAnim=null;holdPose=null;smoothPose=null;shipPaused=false;
   document.getElementById('tr-gallery').style.display=(key==='turkiye')?'':'none';
-  document.getElementById('journey').style.display=(key==='poland')?'none':'';
+  document.getElementById('dock-progress').style.display=(key==='poland')?'none':'';
   document.getElementById('cruise-controls').classList.toggle('on',key==='greece');
   var wEnter=getWorld(key);
   if(wEnter.onEnter)wEnter.onEnter(elapsed);
   document.querySelectorAll('.tab').forEach(function(t){
     t.setAttribute('aria-selected',t.dataset.region===key?'true':'false');});
   var d=REGIONS[key];
-  document.getElementById('cap-zh').textContent=d.capZh;
-  document.getElementById('cap-en').textContent=d.capEn;
   document.getElementById('a-zh').textContent=d.aZh;
   document.getElementById('a-en').textContent=d.aEn;
   document.getElementById('a-desc-zh').textContent=d.aDescZh;
@@ -1652,22 +1941,24 @@ function switchRegion(key){
   document.getElementById('b-desc-zh').textContent=d.bDescZh;
   document.getElementById('b-desc-en').textContent=d.bDescEn;
   document.getElementById('layer-note').innerHTML=d.layerNote;
-  document.getElementById('stations-title').textContent=
-    (key==='turkiye'?'土耳其站點（沿路往前走）':key==='greece'?'希臘・義大利站點（點城市飛過去）':'波蘭 14 城市／地點＋格但斯克灣入口（共 15 個按鈕，點城市飛過去放大）');
   setInfo(d.infoZh,d.infoEn,d.infoBodyZh,d.infoBodyEn);
-  renderChips();applyLayers();setFlying(!reduced);
+  renderChips();applyLayers();setFlying(!reduced);updateDockStatus();
   if(window.__showReg)window.__showReg(key==='greece'?'greece-italy':key);
+  markDirty();
 }
+
 document.querySelectorAll('.tab').forEach(function(t){
   t.addEventListener('click',function(){switchRegion(t.dataset.region);});
 });
-document.querySelectorAll('.layer-btn').forEach(function(b){
-  b.addEventListener('click',function(){
-    layerLevel=parseInt(b.dataset.layer,10);
-    document.querySelectorAll('.layer-btn').forEach(function(x){
-      x.setAttribute('aria-pressed',x===b?'true':'false');});
-    applyLayers();
-  });
+document.getElementById('btn-layer').addEventListener('click',function(){
+  layerLevel=layerLevel===3?1:(layerLevel+1);
+  var labels={1:'圖層：第1層',2:'圖層：累積2層',3:'圖層：全部'};
+  this.textContent=labels[layerLevel];
+  this.dataset.layer=String(layerLevel);
+  applyLayers();
+});
+document.getElementById('btn-details').addEventListener('click',function(){
+  document.getElementById('below-fold').scrollIntoView({behavior:'smooth',block:'start'});
 });
 document.querySelectorAll('.cruise-btn').forEach(function(b){
   b.addEventListener('click',function(){
@@ -1676,7 +1967,6 @@ document.querySelectorAll('.cruise-btn').forEach(function(b){
       x.setAttribute('aria-pressed',x===b?'true':'false');});
     camAnim=null;holdPose=null;shipPaused=false;dragAngle=0;zoom=1;
     setFlying(true);
-    document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'start'});
   });
 });
 ['port-prev','port-next'].forEach(function(id){
@@ -1688,7 +1978,6 @@ document.querySelectorAll('.cruise-btn').forEach(function(b){
       document.querySelectorAll('.cruise-btn').forEach(function(x){
         x.setAttribute('aria-pressed',x.dataset.cruise==='follow'?'true':'false');});}
     setFlying(true);
-    document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'start'});
   });
 });
 document.getElementById('cruise-slow').addEventListener('click',function(){
@@ -1703,43 +1992,69 @@ document.getElementById('btn-fly').addEventListener('click',function(){
   setFlying(!flying);
 });
 document.getElementById('btn-reset').addEventListener('click',function(){
-  dragAngle=0;zoom=1;flightT=(active==='turkiye'?0:0.5);flightDir=1;
+  selectedStation=null;dragAngle=0;zoom=1;flightT=(active==='turkiye'?0:0.5);flightDir=1;
   arrived=false;camAnim=null;holdPose=null;smoothPose=null;shipPaused=false;
+  document.querySelectorAll('#chips .chip').forEach(function(c){c.setAttribute('aria-pressed','false');});
   if(active==='greece'){
     cruiseMode='follow';
     document.querySelectorAll('.cruise-btn').forEach(function(x){
       x.setAttribute('aria-pressed',x.dataset.cruise==='follow'?'true':'false');});
     var wReset=getWorld(active);if(wReset.onEnter)wReset.onEnter(elapsed);
   }
+  var d=REGIONS[active];
+  setInfo(d.infoZh,d.infoEn,d.infoBodyZh,d.infoBodyEn);
+  updateDockStatus();
   setFlying(true);
 });
 
-/* 拖曳轉視角／雙指縮放／滾輪縮放 */
-var pointers=new Map(),lastX=0,lastY=0,pinchDist=0;
+/* 拖曳轉視角／雙指縮放／點擊 3D 標籤選城（Raycast） */
+var pointers=new Map(),lastX=0,lastY=0,downX=0,downY=0,pinchDist=0;
+var raycaster=new THREE.Raycaster(), ndc=new THREE.Vector2();
 canvas.addEventListener('pointerdown',function(e){
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  lastX=e.clientX;lastY=e.clientY;
+  lastX=e.clientX;lastY=e.clientY;downX=e.clientX;downY=e.clientY;
   if(pointers.size===2){var pts=[...pointers.values()];
     pinchDist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);}
-  canvas.setPointerCapture(e.pointerId);});
+  canvas.setPointerCapture(e.pointerId);
+});
 canvas.addEventListener('pointermove',function(e){
   if(!pointers.has(e.pointerId))return;
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pointers.size===2){
     var pts=[...pointers.values()];
     var d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-    if(pinchDist>0)zoom=Math.max(0.45,Math.min(1.7,zoom*pinchDist/Math.max(20,d)));
-    pinchDist=d;return;
+    if(pinchDist>0)zoom=Math.max(0.45,Math.min(1.85,zoom*pinchDist/Math.max(20,d)));
+    pinchDist=d;markDirty();return;
   }
   dragAngle+=(e.clientX-lastX)*0.006;
-  zoom=Math.max(0.45,Math.min(1.7,zoom+(e.clientY-lastY)*0.003));
+  zoom=Math.max(0.45,Math.min(1.85,zoom+(e.clientY-lastY)*0.003));
   lastX=e.clientX;lastY=e.clientY;
+  markDirty();
 });
 ['pointerup','pointercancel'].forEach(function(ev){
-  canvas.addEventListener(ev,function(e){pointers.delete(e.pointerId);pinchDist=0;});});
+  canvas.addEventListener(ev,function(e){
+    var wasTap=(ev==='pointerup'&&pointers.size===1&&Math.hypot(e.clientX-downX,e.clientY-downY)<8);
+    pointers.delete(e.pointerId);pinchDist=0;
+    if(wasTap){
+      var w=getWorld(active);
+      if(w.pickables&&w.pickables.length){
+        var rect=canvas.getBoundingClientRect();
+        ndc.x=((e.clientX-rect.left)/rect.width)*2-1;
+        ndc.y=-((e.clientY-rect.top)/rect.height)*2+1;
+        raycaster.setFromCamera(ndc,camera);
+        var visiblePicks=w.pickables.filter(function(o){return o.visible;});
+        var hits=raycaster.intersectObjects(visiblePicks,false);
+        if(hits.length&&hits[0].object.userData.stationZh){
+          selectStationByName(hits[0].object.userData.stationZh,true);
+        }
+      }
+    }
+  });
+});
 canvas.addEventListener('wheel',function(e){
   e.preventDefault();
-  zoom=Math.max(0.45,Math.min(1.7,zoom+e.deltaY*0.0009));
+  zoom=Math.max(0.45,Math.min(1.85,zoom+e.deltaY*0.0009));
+  markDirty();
 },{passive:false});
 
 function resize(){
@@ -1747,31 +2062,48 @@ function resize(){
   if(w&&h&&(canvas.width!==Math.round(w*renderer.getPixelRatio())||
              canvas.height!==Math.round(h*renderer.getPixelRatio()))){
     renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+    return true;
+  }
+  return false;
+}
+window.addEventListener('resize',function(){markDirty();});
+
+/* ── 按需渲染迴圈（靜止且無飛行／過場時自動停轉省電省 GPU） ─────── */
+var clock=new THREE.Clock(),elapsed=0,rafId=0,pageVisible=!document.hidden,dirty=true;
+var perfFrames=0,perfTime=0,perfLast=performance.now();
+
+function needsContinuousLoop(){
+  return flying || camAnim!==null || pointers.size>0;
+}
+function markDirty(){
+  dirty=true;
+  if(pageVisible&&!rafId){
+    clock.getDelta();perfLast=performance.now();
+    rafId=requestAnimationFrame(frame);
   }
 }
-var clock=new THREE.Clock(),elapsed=0,rafId=0,pageVisible=!document.hidden;
 document.addEventListener('visibilitychange',function(){
   pageVisible=!document.hidden;
-  if(pageVisible){clock.getDelta();perfLast=performance.now();if(!rafId)frame();}
+  if(pageVisible){markDirty();}
   else if(rafId){cancelAnimationFrame(rafId);rafId=0;}
 });
-var perfFrames=0,perfTime=0,perfLast=performance.now();
+
 function frame(){
-  if(!pageVisible){rafId=0;return;}
-  rafId=requestAnimationFrame(frame);
+  rafId=0;
+  if(!pageVisible)return;
+  var cont=needsContinuousLoop();
+  if(!cont&&!dirty)return;
+  dirty=false;
   try{
     var dt=Math.min(clock.getDelta(),0.05);
-    elapsed+=dt*(reduced?0.4:1);
-    /* 手機效能自適應：幀時太長就逐步降解析度，保流暢 */
+    if(cont)elapsed+=dt*(reduced?0.4:1);
     var perfNow=performance.now();
     var dtReal=Math.min((perfNow-perfLast)/1000,0.25);
     perfTime+=perfNow-perfLast;perfLast=perfNow;perfFrames++;
     if(perfFrames>=90){
       var avgMs=perfTime/perfFrames;perfFrames=0;perfTime=0;
       var curPR=renderer.getPixelRatio();
-      if(avgMs>27&&curPR>1){
-        renderer.setPixelRatio(Math.max(1,curPR-0.3));
-      }
+      if(avgMs>28&&curPR>1)renderer.setPixelRatio(Math.max(1,curPR-0.25));
     }
     resize();
     var w=getWorld(active);
@@ -1788,30 +2120,21 @@ function frame(){
         }
       }
     }
-    w.scene.userData.anim.forEach(function(fn){fn(elapsed,dt);});
+    if(cont)w.scene.userData.anim.forEach(function(fn){fn(elapsed,dt);});
     var pose;
     if(camAnim){
-      camAnim.t+=dtReal/1.9;
+      camAnim.t+=dtReal/1.45;
       var k=Math.min(1,camAnim.t),e=k*k*(3-2*k);
       pose={pos:camAnim.fromPos.clone().lerp(camAnim.toPos,e),
             look:camAnim.fromLook.clone().lerp(camAnim.toLook,e)};
-      var lift=Math.min(20,camAnim.fromPos.distanceTo(camAnim.toPos)*0.3);
+      var lift=Math.min(18,camAnim.fromPos.distanceTo(camAnim.toPos)*0.25);
       pose.pos.y+=Math.sin(Math.PI*k)*lift;
       if(k>=1){holdPose={pos:camAnim.toPos.clone(),look:camAnim.toLook.clone()};camAnim=null;}
     }else if(holdPose&&!flying){
       pose={pos:holdPose.pos.clone(),look:holdPose.look.clone()};
     }else if(w.journey){
       pose=journeyPose(w,flightT,elapsed);
-      var fill=document.getElementById('journey-fill');
-      var lab=document.getElementById('journey-lab');
-      fill.style.width=Math.round(flightT*100)+'%';
-      var stage=flightT>=1?'抵達聖索菲亞大教堂 Arrived — Hagia Sophia':
-        flightT>0.8?'聖索菲亞就在前方 Hagia Sophia ahead':
-        flightT>0.62?'經過加拉塔塔 Past Galata Tower':
-        flightT>0.42?'穿過跨海大橋 Under the Bosphorus Bridge':
-        flightT>0.22?'藍色清真寺與大巴扎 Blue Mosque & Grand Bazaar':
-        '從以弗所出發往前走 Walking from Ephesus';
-      if(lab.dataset.stage!==stage){lab.dataset.stage=stage;lab.textContent=stage;}
+      document.getElementById('journey-fill').style.width=Math.round(flightT*100)+'%';
     }else if(w.cruisePose&&cruiseMode!=='overview'){
       var target=w.cruisePose(cruiseMode,elapsed);
       if(!smoothPose)smoothPose={pos:target.pos.clone(),look:target.look.clone()};
@@ -1819,11 +2142,7 @@ function frame(){
       smoothPose.pos.lerp(target.pos,blend);
       smoothPose.look.lerp(target.look,blend);
       pose={pos:smoothPose.pos.clone(),look:smoothPose.look.clone()};
-      var cfill=document.getElementById('journey-fill');
-      var clab=document.getElementById('journey-lab');
-      cfill.style.width=Math.round(w.cruiseState.progress*100)+'%';
-      if(clab.dataset.stage!==w.cruiseState.label){
-        clab.dataset.stage=w.cruiseState.label;clab.textContent=w.cruiseState.label;}
+      document.getElementById('journey-fill').style.width=Math.round(w.cruiseState.progress*100)+'%';
     }else{
       var pos=w.path.getPointAt(flightT);
       var look;
@@ -1840,44 +2159,67 @@ function frame(){
     var rot=new THREE.Matrix4().makeRotationY(dragAngle);
     var mobileZoom=(w.fixedLook&&camera.aspect<1)?(w.mobileZoom||1.65):1;
     if(w.cruisePose&&cruiseMode!=='overview'&&!camAnim&&!holdPose)mobileZoom=1;
+    if(holdPose||camAnim)mobileZoom=camera.aspect<1?1.18:1;
     off.applyMatrix4(rot).multiplyScalar(zoom*mobileZoom);
     camera.position.copy(pose.look).add(off);
     camera.lookAt(pose.look);
+    if(w.updateLabelFade)w.updateLabelFade();
     renderer.render(w.scene,camera);
   }catch(err){showErr(err.message||String(err));}
+  if(needsContinuousLoop()||dirty){
+    rafId=requestAnimationFrame(frame);
+  }
 }
+
 renderGallery();
 var initRegion=(location.search.match(/region=(turkiye|greece|poland)/)||[])[1]||'turkiye';
 switchRegion(initRegion);
-frame();
+
+/* 載入 stations.json：同時供底部總覽與 15 城市專屬相簿使用 */
+fetch('../data/stations.json').then(function(r){return r.json();}).then(function(d){
+  ALL_STATIONS=d.stations;
+  buildCityPhotoMap(d.stations);
+  updateDockStatus();
+
+  var regs=[['turkiye','土耳其 Türkiye',['土耳其']],['greece-italy','希臘・義大利 Greece · Italy',['希臘','義大利']],['poland','波蘭 Poland（14 城市分組）',['波蘭']]];
+  var tabs=document.getElementById('regtabs'),body=document.getElementById('regbody');
+  function show(k){
+    var r=regs.find(function(x){return x[0]===k;});
+    if(k==='poland'){
+      var plCities=REGIONS.poland.stations.filter(function(st){return st.zh!=='格但斯克灣集中區';});
+      var total=plCities.reduce(function(a,st){return a+(CITY_PHOTOS['poland:'+st.zh]||[]).length;},0);
+      body.innerHTML='<h3 style="font-size:19px">波蘭 Poland：14 城市 '+total+' 張（已校正日期與地點）</h3>'+plCities.map(function(st){
+        var ps=CITY_PHOTOS['poland:'+st.zh]||[];
+        return '<article style="margin:18px 0"><h4 style="font-size:17px;margin:6px 0">'+escHtml(st.zh)+' '+escHtml(st.en)+'（'+ps.length+' 張）</h4>'+
+          '<p style="font-size:14.5px;margin:2px 0;color:#ffd97a;font-weight:800">📅 造訪日期：'+escHtml(st.date)+'</p>'+
+          '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px">'+
+          ps.map(function(p){return '<a href="'+p.f+'" target="_blank" rel="noopener" title="'+escHtml(p.cap)+'"><img loading="lazy" src="'+p.t+'" alt="'+escHtml(p.cap)+'" style="width:100%;height:92px;object-fit:cover;border-radius:8px;display:block"></a>';}).join('')+
+          '</div></article>';
+      }).join('');
+    }else{
+      var sts=d.stations.filter(function(s){return r[2].includes(s.country);});
+      var total2=sts.reduce(function(a,s){return a+s.photos.length;},0);
+      body.innerHTML='<h3 style="font-size:19px">'+r[1]+'：'+sts.length+'站 '+total2+'張</h3>'+sts.map(function(s){
+        return '<article style="margin:18px 0"><h4 style="font-size:17px;margin:6px 0">第'+s.n+'站 '+escHtml(s.zh)+' '+escHtml(s.en)+'</h4>'+
+          '<p style="font-size:14.5px;margin:2px 0;color:#ffd97a;font-weight:800">📅 造訪日期：'+escHtml(s.date||'待查')+'</p>'+
+          '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px">'+
+          s.photos.map(function(p){return '<a href="../'+p.f+'" target="_blank" rel="noopener" title="'+escHtml(p.cap||'')+'"><img loading="lazy" src="../'+p.t+'" alt="'+escHtml(p.cap||s.zh)+'" style="width:100%;height:92px;object-fit:cover;border-radius:8px;display:block"></a>';}).join('')+
+          '</div></article>';
+      }).join('');
+    }
+    Array.prototype.forEach.call(tabs.children,function(b){b.style.background=b.dataset.k===k?'#e8a33d':'#24425f';b.style.color=b.dataset.k===k?'#0c2024':'#fff';});
+  }
+  regs.forEach(function(r){
+    var b=document.createElement('button');b.dataset.k=r[0];b.textContent=r[1];
+    b.style.cssText='color:#fff;border:0;border-radius:999px;padding:10px 16px;font-size:14.5px;font-weight:800;cursor:pointer;background:#24425f';
+    b.onclick=function(){show(r[0]);};tabs.appendChild(b);
+  });
+  window.__showReg=show;
+  show(active==='greece'?'greece-italy':active);
+}).catch(function(e){
+  document.getElementById('regbody').textContent='載入失敗 Loading failed: '+e.message;
+});
 })();
-</script>
-<section id="allphotos" style="background:#10243a;color:#fff;padding:18px 14px 40px;font-family:system-ui">
-<h2 style="font-size:22px;margin:6px 0">全部照片歸位 All Photos in Place</h2>
-<p style="font-size:14px;line-height:1.6">25站688張逐站逐張核對：照片歸正確地區分頁、城市與經緯度落點，點圖看原圖。25 stations, 688 photos verified by region, city and coordinates. Tap a photo for the original.</p>
-<div id="regtabs" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"></div>
-<div id="regbody"></div>
-<p style="font-size:13px"><a href="../?v=26" style="color:#ffd97a">← 回石板路25站 Back to 25 Stations</a> · <a href="https://lihsunpeng.github.io/lihsun-studio/?v=78" style="color:#ffd97a">🏠 回主網頁 Home</a> · v26 · 2026-12-29</p>
-</section>
-<script>
-fetch('../data/stations.json').then(r=>r.json()).then(d=>{
- const regs=[['turkiye','土耳其 Türkiye',['土耳其']],['greece-italy','希臘・義大利 Greece · Italy',['希臘','義大利']],['poland','波蘭 Poland',['波蘭']]];
- const tabs=document.getElementById('regtabs'),body=document.getElementById('regbody');
- function show(k){
-  const r=regs.find(x=>x[0]==k);const sts=d.stations.filter(s=>r[2].includes(s.country));
-  const total=sts.reduce((a,s)=>a+s.photos.length,0);
-  body.innerHTML='<h3 style="font-size:19px">'+r[1]+'：'+sts.length+'站 '+total+'張</h3>'+sts.map(s=>
-   '<article style="margin:18px 0"><h4 style="font-size:17px;margin:6px 0">第'+s.n+'站 '+s.zh+' '+s.en+'</h4>'+
-   '<p style="font-size:15px;margin:2px 0;color:#ffd97a;font-weight:800">📅 造訪日期 Visit date：'+(s.date||'待查 To be verified')+'</p>'+
-   '<p style="font-size:13.5px;margin:2px 0">'+s.country+' '+s.countryEn+' · '+s.loc+' · 📍'+s.lat+', '+s.lon+' · '+s.photos.length+'張 photos</p>'+
-   '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px">'+
-   s.photos.map(p=>'<a href="../'+p.f+'" target="_blank" rel="noopener" title="'+(p.cap||'')+' '+(p.gps?p.gps.join(', '):'')+'"><img loading="lazy" src="../'+p.t+'" alt="'+(p.cap||s.zh)+'" style="width:100%;height:92px;object-fit:cover;border-radius:8px;display:block"></a>').join('')+
-   '</div></article>').join('');
-  [...tabs.children].forEach(b=>b.style.background=b.dataset.k==k?'#e8a33d':'#24425f');
- }
- regs.forEach(r=>{const b=document.createElement('button');b.dataset.k=r[0];b.textContent=r[1];b.style.cssText='color:#fff;border:0;border-radius:999px;padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer;background:#24425f';b.onclick=()=>show(r[0]);tabs.appendChild(b);});
- window.__showReg=show;show('turkiye');
-}).catch(e=>{document.getElementById('regbody').textContent='載入失敗 Loading failed: '+e.message;});
 </script>
 </body>
 </html>
