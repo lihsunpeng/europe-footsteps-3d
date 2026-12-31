@@ -134,7 +134,7 @@ class Guide {
   constructor(host, G){
     this.G = G; this.host = host; this.works = G.works; this.N = this.works.length;
     this.SP = 4.2; this.walkSpeed = G.walkSpeed || 1.9; this.tStop = G.stop || 1; this.tOpen = G.open || 3;
-    host.innerHTML = `<div class="gstage" role="img" aria-label="${G.alt || ''}"><canvas></canvas><div class="ghud"><b class="gnum"></b><span class="gname"></span><small class="gdress"></small></div><div class="gzoom" hidden><figure><img alt=""><figcaption></figcaption></figure></div></div>
+    host.innerHTML = `<div class="gstage" role="img" aria-label="${G.alt || ''}"><canvas></canvas><div class="ghud"><b class="gnum"></b><span class="gname"></span><small class="gdress"></small></div><div class="gzoom" hidden><figure><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><figcaption></figcaption></figure></div></div>
     <div class="xbtnrow gctl" style="justify-content:center"><button type="button" class="xbtn alt" data-g="prev" aria-label="上一件 Previous">◀ 上一件</button><button type="button" class="xbtn" data-g="pause" aria-pressed="false">⏸ 暫停 Pause</button><button type="button" class="xbtn alt" data-g="next" aria-label="下一件 Next">下一件 ▶</button></div>`;
     this.cv = host.querySelector('canvas'); this.zoom = host.querySelector('.gzoom');
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.cv, antialias: true, preserveDrawingBuffer: !!G.capture });

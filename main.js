@@ -3,7 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {buildAthens} from './athens.js?v=3.22';
 import {buildSyntagma,synRoute} from './syntagma.js?v=3.22';
 import {buildScene} from './scene.js?v=3.22';
-const V='3.22';const PAGEV='29';// V=資源快取版本；PAGEV=對外網址版本
+const V='3.22';const PAGEV='30';// V=資源快取版本；PAGEV=對外網址版本
 const $=s=>document.querySelector(s);
 const isPhone=()=>innerWidth<=760;
 const [GEO,DATA,SYND,RTS]=await Promise.all([fetch('data/geo.json?v='+V).then(r=>r.json()),fetch('data/stations.json?v='+V).then(r=>r.json()),fetch('data/syntagma.json?v='+V).then(r=>r.json()).catch(()=>null),fetch('data/routes.json?v='+V).then(r=>r.json()).catch(()=>({}))]);
@@ -319,9 +319,9 @@ function select(s,opts={}){cur=s;tab='intro';$('#hint').style.display='none';if(
   if(mode==='map'){const D=s.cl.m.length>1?(isPhone()?9:7):(isPhone()?11:9);flyTo(viewAt(s.dir,D,0.78),1400,opts.done);}else walkTo(s,opts.done);}
 // lightbox
 let lbL=[],lbI=0;const lb=$('#lb');
-function openLB(k,i){lbL=k==='arts'?cur.arts:cur.photos;lbI=i;lb.hidden=false;showLB();stopTour();}
-function showLB(){const p=lbL[lbI];$('#lbimg').src=p.f+'?v='+V;$('#lbt').textContent=`${pad(cur.n)} ${cur.short} ${cur.shortEn}｜參訪日期 Visited ${cur.date}（${lbI+1}/${lbL.length}）`;$('#lbcap').textContent=p.cap+(p.capEn?' / '+p.capEn:'')+(p.day?`　・拍攝 Taken ${p.day}`:'');}
-$('#lbclose').onclick=()=>{lb.hidden=true;};$('#lbp').onclick=()=>{lbI=(lbI-1+lbL.length)%lbL.length;showLB();};$('#lbn').onclick=()=>{lbI=(lbI+1)%lbL.length;showLB();};
+function openLB(k,i){if(!cur)return;const list=(k==='arts'?cur.arts:cur.photos)||[];if(!list.length)return;const idx=Number.isFinite(+i)?Math.max(0,Math.min(list.length-1,+i)):0;lbL=list;lbI=idx;lb.hidden=false;showLB();stopTour();}
+function showLB(){if(!cur||!lbL||!lbL.length){lb.hidden=true;return;}if(lbI<0||lbI>=lbL.length)lbI=0;const p=lbL[lbI];if(!p||!p.f){lb.hidden=true;return;}$('#lbimg').src=p.f+'?v='+V;$('#lbt').textContent=`${pad(cur.n)} ${cur.short} ${cur.shortEn}｜參訪日期 Visited ${cur.date}（${lbI+1}/${lbL.length}）`;$('#lbcap').textContent=(p.cap||'')+(p.capEn?' / '+p.capEn:'')+(p.day?`　・拍攝 Taken ${p.day}`:'');}
+$('#lbclose').onclick=()=>{lb.hidden=true;};$('#lbp').onclick=()=>{if(!lbL.length)return;lbI=(lbI-1+lbL.length)%lbL.length;showLB();};$('#lbn').onclick=()=>{if(!lbL.length)return;lbI=(lbI+1)%lbL.length;showLB();};
 addEventListener('keydown',e=>{if(lb.hidden)return;if(e.key==='Escape')lb.hidden=true;if(e.key==='ArrowLeft')$('#lbp').click();if(e.key==='ArrowRight')$('#lbn').click();});
 $('#fold').onclick=e=>{e.stopPropagation();foldPanel(!panel.classList.contains('folded'));};
 phead.addEventListener('click',()=>{if(isPhone())foldPanel(!panel.classList.contains('folded'));});

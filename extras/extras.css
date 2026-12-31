@@ -10,10 +10,10 @@
 #xdock .xitems{display:flex;gap:6px}
 #xdock button:focus-visible,#xov button:focus-visible,#xov a:focus-visible{outline:3px solid var(--x4);outline-offset:2px}
 /* desktop default: bottom-left, above hint */
-#xdock{left:calc(12px + var(--xsal));bottom:calc(46px + var(--xsab))}
+#xdock{left:calc(12px + var(--xsal));bottom:calc(58px + var(--xsab))}
 @media (max-width:760px){
-  #xdock{left:auto;right:calc(8px + var(--xsar));bottom:auto;top:var(--xdock-top,calc(118px + var(--xsat)));flex-direction:column;align-items:flex-end}
-  #xdock .xtoggle{display:flex;padding:3px 10px;font-size:13px;min-height:44px;border-width:2px}
+  #xdock{left:auto;right:calc(8px + var(--xsar));top:auto!important;bottom:calc(94px + var(--xsab))!important;flex-direction:column-reverse;align-items:flex-end;z-index:11}
+  #xdock .xtoggle{display:flex;padding:2px 10px;font-size:12px;min-height:36px;height:36px;border-width:1.5px;flex-direction:row;gap:4px}#xdock .xtoggle small{display:none}
   #xdock .xitems{display:none;flex-direction:column;align-items:flex-end}
   #xdock.open .xitems{display:flex}
   #xdock .xitems button{font-size:13px;border-width:2px;padding:3px 10px}
@@ -81,8 +81,8 @@ body.xov-open #xdock{display:none}
 .sw .c i{display:block;height:44px}
 .sw .c span{display:block;padding:3px 6px;color:var(--xink)}
 .sw .c b{font-weight:800}
-.ratio{display:flex;height:26px;border-radius:999px;overflow:hidden;border:2px solid #fff;box-shadow:0 0 0 2px var(--x1);margin:8px 0}
-.ratio>div{display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;color:#1F3A1B}
+.ratio{display:flex;min-height:36px;height:auto;border-radius:18px;overflow:hidden;border:2px solid #fff;box-shadow:0 0 0 2px var(--x1);margin:8px 0}
+.ratio>div{display:flex;align-items:center;justify-content:center;text-align:center;padding:5px 6px;line-height:1.25;font-size:12px;font-weight:800;color:#1F3A1B;word-break:keep-all}
 .ccards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .ccard{border:2px solid #8DB874;border-radius:18px;padding:10px 12px;background:#EEF7E3;min-width:0}
 .ccard h3{margin:0;font-size:15px;color:var(--x3)}

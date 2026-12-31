@@ -224,3 +224,127 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 
 /* v26 手機目前站名標籤放大強調（外部檢查建議） */
 @media (max-width:760px){.lab.sel{font-size:14px;padding:4px 10px;border-width:2px;box-shadow:0 3px 8px #1e4d3b55;z-index:4}.lab.sel .e{font-size:13px}.lab.sel .d{font-size:13px}}
+
+/* v30: 全站手機 3D 畫面下方 <=20% 統一控制列 SOP、消除 #xdock/#zoom/#tourtoast 重疊、精簡展開高度 */
+@media (min-width:761px){
+  #hint{left:calc(275px + var(--sal));bottom:calc(12px + var(--sab))}
+}
+@media (max-width:760px){
+  /* 上方 80%+ 維持純淨 3D 畫面；主控列集中畫面底部 <=17%（約 142px / 844px） */
+  #top{
+    top:auto;
+    bottom:calc(4px + var(--sab));
+    left:calc(6px + var(--sal));
+    right:calc(6px + var(--sar));
+    gap:4px;
+    flex-direction:row;
+    flex-wrap:wrap;
+    align-items:center;
+    background:rgba(251,248,241,0.92);
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+    border:1.5px solid var(--stone);
+    border-radius:16px;
+    padding:5px 6px;
+    box-shadow:0 4px 16px rgba(31,58,27,.22);
+    z-index:10;
+  }
+  #top>a[href*="lihsun-studio"]{
+    order:1;
+    padding:4px 9px!important;
+    font-size:12px!important;
+    line-height:1.15;
+    min-height:30px;
+    display:inline-flex;
+    align-items:center;
+  }
+  #top>a[href*="lihsun-studio"] span{display:none}
+  #top>a[href*="lihsun-studio"]{flex:0 0 auto;white-space:nowrap}
+  #title{
+    order:2;
+    flex:1 1 0;
+    min-width:0;
+    max-width:calc(100% - 96px);
+    padding:3px 9px;
+    border-radius:999px;
+    flex-direction:row;
+    align-items:baseline;
+    gap:5px;
+    box-shadow:none;
+    border-width:1px;
+  }
+  #title .t1{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #title .t2{display:none}
+  #views{
+    order:3;
+    width:100%;
+    display:grid;
+    grid-template-columns:repeat(7,minmax(0,1fr));
+    gap:3px;
+  }
+  #views button,#views a{
+    min-height:38px;
+    padding:2px 2px!important;
+    font-size:11.5px!important;
+    border-radius:10px!important;
+    line-height:1.1;
+    box-shadow:none!important;
+    border-width:1px!important;
+  }
+  #views button small,#views a small{font-size:9.5px!important;display:block;opacity:.82}
+  #tour{grid-column:span 1!important}
+  /* 縮放鍵與設計鍵水平分列於底部控制列正上方（總高度 ~136px = 16.1% <= 20%），絕不重疊 */
+  #zoom{
+    top:auto!important;
+    bottom:calc(94px + var(--sab))!important;
+    left:calc(8px + var(--sal))!important;
+    right:auto!important;
+    flex-direction:row!important;
+    gap:5px;
+    z-index:11;
+  }
+  #zoom button{width:36px;height:36px;font-size:18px;border-width:1.5px}
+  /* 面板收合時置於底部控制列與縮放／設計鈕之間，展開時限高 38vh 不遮過半 */
+  #panel{
+    left:calc(6px + var(--sal));
+    right:calc(6px + var(--sar));
+    top:auto;
+    bottom:calc(94px + var(--sab));
+    width:auto;
+    max-height:38vh;
+    max-height:38dvh;
+    border-radius:18px;
+    z-index:12;
+  }
+  #panel.folded{
+    left:calc(90px + var(--sal));
+    right:calc(108px + var(--sar));
+    height:36px;
+    max-height:36px;
+    border-radius:999px;
+    overflow:hidden;
+    z-index:10;
+  }
+  #panel.folded #phead{padding:6px 10px;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden}
+  #panel.folded #phead .ct,#panel.folded #phead .en,#panel.folded #phead .date{display:none}
+  #panel.folded #phead h2{margin:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #panel.folded #fold{top:4px;right:6px;min-height:28px;padding:1px 8px;font-size:11.5px}
+  #panel.folded #tabs,#panel.folded #body{display:none}
+  #hint{display:none}
+  #tourtoast{
+    top:auto!important;
+    bottom:calc(136px + var(--sab))!important;
+    font-size:12px;
+    padding:5px 12px;
+    z-index:13;
+  }
+  .first-launch-badge{
+    top:calc(6px + var(--sat))!important;
+    left:calc(6px + var(--sal))!important;
+    bottom:auto!important;
+    font-size:10.5px!important;
+    padding:2px 7px!important;
+    opacity:.75;
+  }
+  .first-launch-badge span[lang=en]{display:none}
+}

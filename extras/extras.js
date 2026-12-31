@@ -41,11 +41,11 @@ document.addEventListener('keydown', e => { if (ov.hidden) return; e.stopPropaga
 /* ---------- lightbox（心智圖縮圖放大） ---------- */
 const lb = document.createElement('div');
 lb.id = 'xlb'; lb.hidden = true; lb.setAttribute('role','dialog'); lb.setAttribute('aria-modal','true'); lb.setAttribute('aria-label','照片放大 Enlarged photo');
-lb.innerHTML = `<figure><img id="xlbimg" alt=""><figcaption id="xlbcap"></figcaption></figure><button type="button" id="xlbclose" aria-label="關閉放大 Close">✕ 關閉</button>`;
+lb.innerHTML = `<figure><img id="xlbimg" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><figcaption id="xlbcap"></figcaption></figure><button type="button" id="xlbclose" aria-label="關閉放大 Close">✕ 關閉</button>`;
 document.body.appendChild(lb);
 let lbFocus = null;
 function lbOpen(src, cap){ lbFocus = document.activeElement; const im = lb.querySelector('#xlbimg'); im.src = src; im.alt = cap || ''; lb.querySelector('#xlbcap').textContent = cap || ''; lb.hidden = false; lb.querySelector('#xlbclose').focus({preventScroll:true}); }
-function lbClose(){ lb.hidden = true; lb.querySelector('#xlbimg').removeAttribute('src'); if (lbFocus && lbFocus.focus) lbFocus.focus({preventScroll:true}); }
+function lbClose(){ lb.hidden = true; lb.querySelector('#xlbimg').src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; if (lbFocus && lbFocus.focus) lbFocus.focus({preventScroll:true}); }
 lb.addEventListener('click', e => { if (e.target === lb || e.target.closest('#xlbclose')) lbClose(); });
 let lastFocus = null, current = null;
 function open(id){
@@ -230,7 +230,7 @@ function mindBind(root){
   const w = root.querySelector('#mmwrap');
   const narrow = () => w.clientWidth < 700;
   const VWn = hasImgs(C.mind) ? 1500 : 1200;
-  let z = narrow() ? (VWn > 1200 ? 1200 : 820) : 0;
+  let z = 0; /* v30: 手機預設 Fit 全覽六主枝，仍可按 ＋／－ 放大 */
   const hit = e => { const g = e.target.closest && e.target.closest('.mmimg'); if (!g) return; e.preventDefault(); lbOpen(g.getAttribute('data-full'), g.getAttribute('data-cap')); };
   root.addEventListener('click', hit);
   root.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('.mmimg')) hit(e); });
@@ -247,5 +247,6 @@ function mindBind(root){
 
 /* deep link: #x-motion / #x-color / #x-mind */
 const h = (location.hash || '').match(/^#x-(motion|color|mind)$/);
-if (h) setTimeout(() => open(h[1]), 300);
+if (h) open(h[1]);
+addEventListener('hashchange', () => { const m = (location.hash || '').match(/^#x-(motion|color|mind)$/); if (m) open(m[1]); });
 })();
