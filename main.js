@@ -3,7 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {buildAthens} from './athens.js?v=3.22';
 import {buildSyntagma,synRoute} from './syntagma.js?v=3.22';
 import {buildScene} from './scene.js?v=3.22';
-const V='3.22';const PAGEV='27';// V=資源快取版本；PAGEV=對外網址版本
+const V='3.22';const PAGEV='28';// V=資源快取版本；PAGEV=對外網址版本
 const $=s=>document.querySelector(s);
 const isPhone=()=>innerWidth<=760;
 const [GEO,DATA,SYND,RTS]=await Promise.all([fetch('data/geo.json?v='+V).then(r=>r.json()),fetch('data/stations.json?v='+V).then(r=>r.json()),fetch('data/syntagma.json?v='+V).then(r=>r.json()).catch(()=>null),fetch('data/routes.json?v='+V).then(r=>r.json()).catch(()=>({}))]);
@@ -20,7 +20,7 @@ renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 $('#stage').appendChild(renderer.domElement);
-const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.05,3000);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,0.5,900);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;controls.dampingFactor=0.08;controls.zoomSpeed=1.1;controls.rotateSpeed=0.7;
 function bgTex(a,b,c){const cv=document.createElement('canvas');cv.width=4;cv.height=256;const g=cv.getContext('2d');const gr=g.createLinearGradient(0,0,0,256);
@@ -163,7 +163,7 @@ SCU=[];{const N=24000,Ls=path.getLengths(N).slice(),pts=[];for(let k=0;k<=N;k++)
 const inSC=u=>SCU.some(([a,b])=>u>=a&&u<=b);
 const SCZ=Object.values(SC).map(c=>[c.off[1]+c.R.ext[1],c.off[1]+c.R.ext[0]]);const inSCZ=z=>SCZ.some(([a,b])=>z>=a&&z<=b);
 // ground
-{const g=new THREE.PlaneGeometry(140,ZT+4*GAP);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xf3e6d4,roughness:1}));m.position.set(0,-0.02,-ZT/2);m.receiveShadow=true;street.add(m);}
+{const g=new THREE.PlaneGeometry(140,ZT+4*GAP);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xf3e6d4,roughness:1,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2}));m.position.set(0,-0.18,-ZT/2);m.receiveShadow=true;street.add(m);}
 // cobblestones (instanced)
 {const W=3.4,step=0.46;const n=Math.floor(PL/step);const per=Math.floor(W/step);const geo=new THREE.SphereGeometry(0.25,8,5);geo.scale(1,0.32,1);
  const im=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({roughness:.85}),n*per);const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),col=new THREE.Color();let k=0;

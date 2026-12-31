@@ -157,15 +157,15 @@ const PALS={def:[0xfbe9e4,0xf9dcd2,0xf6e6d4,0xf3e6d4,0xfff3ea,0xf2e2d9],memorial
 export function buildScene(ctx){const {D,R,off,path,PL,grp,canvasTex,rr,FONT,arc}=ctx;const g=new THREE.Group();g.position.set(off[0],0,off[1]);grp.add(g);
   const S=D.S,tile=[3.6/S,3.4/S],pal=PALS[D.palette]||PALS.def,v=D.view;
   // 地面
-  {const gg=new THREE.PlaneGeometry(v[2]-v[0]+40,v[3]-v[1]+20);gg.rotateX(-Math.PI/2);const m=new THREE.Mesh(gg,M(new THREE.Color(D.ground||'#f6e2da').getHex(),{roughness:1}));m.position.set((v[0]+v[2])/2,D.plat?-14:0.0,(v[1]+v[3])/2);m.receiveShadow=true;g.add(m);
+  {const gg=new THREE.PlaneGeometry(v[2]-v[0]+40,v[3]-v[1]+20);gg.rotateX(-Math.PI/2);const m=new THREE.Mesh(gg,M(new THREE.Color(D.ground||'#f6e2da').getHex(),{roughness:1}));m.material.polygonOffset=true;m.material.polygonOffsetFactor=2;m.material.polygonOffsetUnits=2;m.position.set((v[0]+v[2])/2,D.plat?-14:-0.06,(v[1]+v[3])/2);m.receiveShadow=true;g.add(m);
     if(D.plat){const eg=new THREE.ExtrudeGeometry(shp(D.plat),{depth:14,bevelEnabled:false});eg.rotateX(-Math.PI/2);eg.translate(0,-14,0);const pm=new THREE.Mesh(eg,M(0xb3a493,{roughness:1,flatShading:true}));pm.receiveShadow=true;g.add(pm);m.material.color.setHex(0xa9c99a);}}
   // 面：綠地、水、海、碼頭、廣場（廣場近動線處鋪近方形不規則石板）
-  const AC={green:0xbfe5b0,water:0xa9d8ef,sea:0x8cc6ea,pier:0xeee4dc,sq:0xe9d5cc};if(D.palette==='memorial'){AC.green=0xb2b9a6;AC.water=0xaab4ba;AC.sq=0xd0cbc5;}const AY={sea:0.004,water:0.008,green:0.01,pier:0.012,sq:0.014};
+  const AC={green:0xbfe5b0,water:0xa9d8ef,sea:0x8cc6ea,pier:0xeee4dc,sq:0xe9d5cc};if(D.palette==='memorial'){AC.green=0xb2b9a6;AC.water=0xaab4ba;AC.sq=0xd0cbc5;}const AY={sea:0.01,water:0.02,green:0.03,pier:0.04,sq:0.05};
   {const by={};for(const a of D.areas){(by[a.k]=by[a.k]||[]).push(colorize(flatG(a.p,AY[a.k]),new THREE.Color(AC[a.k])));}
     for(const k in by){const m=new THREE.Mesh(mergeGeometries(by[k]),new THREE.MeshStandardMaterial({vertexColors:true,roughness:k==='sea'||k==='water'?.2:1,metalness:k==='sea'?.05:0}));m.receiveShadow=true;g.add(m);}}
   // 街道
   {const pos=[],cl=[],cA=new THREE.Color(D.palette==='memorial'?0xb9b4ae:0xdfc6cf),cP=new THREE.Color(D.palette==='memorial'?0xcfcac5:0xf4e3dc);
-    for(const r of D.roads){const P=r.p,w=r.w/2,c=r.ped?cP:cA,y=r.ped?0.02:0.017;
+    for(const r of D.roads){const P=r.p,w=r.w/2,c=r.ped?cP:cA,y=r.ped?0.075:0.065;
       for(let i=0;i<P.length-1;i++){const [x0,z0]=P[i],[x1,z1]=P[i+1];const L=Math.hypot(x1-x0,z1-z0);if(L<1e-3)continue;const nx=-(z1-z0)/L*w,nz=(x1-x0)/L*w;
         const q=[[x0+nx,y,z0+nz],[x1+nx,y,z1+nz],[x1-nx,y,z1-nz],[x0-nx,y,z0-nz]];for(const k of [0,2,1,0,3,2]){pos.push(...q[k]);cl.push(c.r,c.g,c.b);}}}
     const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));gg.computeVertexNormals();
