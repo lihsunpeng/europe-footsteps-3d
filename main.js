@@ -493,7 +493,7 @@ function placeLabels(){if(mode!=='map')return;const placed=[];for(const sel of [
   for(const p of SUBP){p.g.visible=p.s.obj.visible;p.lab.classList.toggle('sel',p.s===cur);if(far||!p.g.visible||!facing(p.dir)||camera.position.distanceTo(surf(p.dir))>14){p.lab.classList.add('hide');continue;}place(p.lab,proj(p.top()),placed,p.s===cur,pins);}}
 
 
-// v3.19 開場敘事（Satie Jou 原則：大留白與展覽開場敘事）：歐洲段放慢進場時航線沿路徑描繪、國名依序淡淡浮現
+// v3.19 開場敘事（大留白與展覽開場敘事）：歐洲段放慢進場時航線沿路徑描繪、國名依序淡淡浮現
 let introLines=[];
 function introFx(dur){
   for(const l of introLines){scene.remove(l);l.geometry.dispose();}
